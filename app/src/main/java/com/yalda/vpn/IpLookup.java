@@ -80,10 +80,10 @@ public final class IpLookup {
             }
             String country = nameOf(json.optString("country_code", "").trim(),
                     json.optString("country", json.optString("country_name", "")).trim());
-            Log.d(TAG, "public IP: " + ip + " " + country);
+            AppLog.d(TAG, "public IP: " + ip + " " + country);
             return new Info(ip, country.isEmpty() ? null : country);
         } catch (Exception e) {
-            Log.w(TAG, "IP lookup failed " + endpoint + ": " + e);
+            AppLog.w(TAG, "IP lookup failed " + endpoint + ": " + e);
             return null;
         } finally {
             if (input != null) {

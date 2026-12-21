@@ -37,10 +37,10 @@ public final class YamlFetcher {
                 try {
                     String used = fetchAny(urls, profileFile(context));
                     long size = profileFile(context).length();
-                    Log.d(TAG, "Profile source used: " + used);
+                    AppLog.d(TAG, "Profile source used: " + used);
                     cb.onResult(true, "Profile updated (" + (size / 1024) + " KB)");
                 } catch (Exception e) {
-                    Log.e(TAG, "Download failed: " + e);
+                    AppLog.e(TAG, "Download failed: " + e);
                     cb.onResult(false, e.getClass().getSimpleName() + ": " + messageOf(e));
                 }
             }
@@ -58,14 +58,14 @@ public final class YamlFetcher {
                 continue;
             }
             try {
-                Log.d(TAG, "Trying profile source: " + url);
+                AppLog.d(TAG, "Trying profile source: " + url);
                 long size = fetchToFile(url.trim(), target);
                 if (size > 0) {
                     return url.trim();
                 }
             } catch (Exception e) {
                 last = e;
-                Log.w(TAG, "Profile source failed: " + url + " : " + e);
+                AppLog.w(TAG, "Profile source failed: " + url + " : " + e);
             }
         }
         if (last != null) {
@@ -150,7 +150,7 @@ public final class YamlFetcher {
                 if (!temp.renameTo(target)) {
                     throw new IllegalStateException("Could not save the profile");
                 }
-                Log.d(TAG, "Downloaded " + data.length + " bytes to " + target);
+                AppLog.d(TAG, "Downloaded " + data.length + " bytes to " + target);
                 return data.length;
             }
             throw new IllegalStateException("Too many redirects");

@@ -44,7 +44,7 @@ public final class ProfileUpdater {
                     android.os.SystemClock.elapsedRealtime() + CHECK_INTERVAL_MS,
                     CHECK_INTERVAL_MS, pending);
         } catch (Exception e) {
-            Log.w(TAG, "profile check schedule failed: " + e);
+            AppLog.w(TAG, "profile check schedule failed: " + e);
         }
     }
 
@@ -68,18 +68,18 @@ public final class ProfileUpdater {
                     continue;
                 }
                 if (result.notModified) {
-                    Log.d(TAG, "profile check: unchanged (304) " + url);
+                    AppLog.d(TAG, "profile check: unchanged (304) " + url);
                     return false;
                 }
                 String head = sha256(result.data);
                 boolean changed = !head.equals(savedSha);
-                Log.d(TAG, "profile check: " + (changed ? "changed" : "unchanged") + " " + url);
+                AppLog.d(TAG, "profile check: " + (changed ? "changed" : "unchanged") + " " + url);
                 if (changed) {
                     prefs.edit().putBoolean("update_pending", true).apply();
                 }
                 return changed;
             } catch (Exception e) {
-                Log.w(TAG, "profile check failed " + url + ": " + e);
+                AppLog.w(TAG, "profile check failed " + url + ": " + e);
             }
         }
         return false;

@@ -77,6 +77,7 @@ public class SettingsActivity extends Activity {
         root.addView(buildShareCard());
         root.addView(buildPortsCard());
         root.addView(buildUrlsCard());
+        root.addView(buildLogsCard());
         root.addView(buildAboutCard());
     }
 
@@ -544,6 +545,62 @@ public class SettingsActivity extends Activity {
         }
         urlInput.setText("");
         refreshUrls();
+    }
+
+    private View buildLogsCard() {
+        LinearLayout card = card("Logs");
+        Button view = new Button(this);
+        view.setText("View log");
+        view.setTextColor(getColor(R.color.text_primary));
+        view.setTextSize(14f);
+        view.setAllCaps(false);
+        view.setBackgroundResource(R.drawable.btn_secondary);
+        view.setStateListAnimator(null);
+        view.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showLogs();
+            }
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(46));
+        lp.topMargin = dp(8);
+        card.addView(view, lp);
+        Button clear = new Button(this);
+        clear.setText("Clear log");
+        clear.setTextColor(getColor(R.color.text_primary));
+        clear.setTextSize(14f);
+        clear.setAllCaps(false);
+        clear.setBackgroundResource(R.drawable.btn_secondary);
+        clear.setStateListAnimator(null);
+        clear.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                AppLog.clear();
+                Toast.makeText(SettingsActivity.this, "Log cleared", Toast.LENGTH_SHORT).show();
+            }
+        });
+        LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(46));
+        lp2.topMargin = dp(8);
+        card.addView(clear, lp2);
+        return card;
+    }
+
+    private void showLogs() {
+        android.widget.TextView text = new android.widget.TextView(this);
+        text.setText(AppLog.snapshot());
+        text.setTextSize(11f);
+        text.setTextColor(getColor(R.color.text_primary));
+        text.setTypeface(Typeface.MONOSPACE);
+        text.setPadding(dp(8), dp(8), dp(8), dp(8));
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(text);
+        new AlertDialog.Builder(this)
+                .setTitle("Log")
+                .setView(scroll)
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
     }
 
     private View buildAboutCard() {

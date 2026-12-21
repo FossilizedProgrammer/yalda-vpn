@@ -102,12 +102,12 @@ public class YaldaVpnService extends VpnService {
                     try {
                         watchdogTick();
                     } catch (Throwable t) {
-                        Log.w(TAG, "watchdog error: " + t);
+                        AppLog.w(TAG, "watchdog error: " + t);
                     }
                 }
             }, 20, 20, java.util.concurrent.TimeUnit.SECONDS);
         } catch (Exception e) {
-            Log.w(TAG, "watchdog start failed: " + e);
+            AppLog.w(TAG, "watchdog start failed: " + e);
         }
     }
 
@@ -129,7 +129,7 @@ public class YaldaVpnService extends VpnService {
             return;
         }
         healthFailures++;
-        Log.w(TAG, "tunnel health check failed (" + healthFailures + ")");
+        AppLog.w(TAG, "tunnel health check failed (" + healthFailures + ")");
         if (healthFailures >= 2) {
             healthFailures = 0;
             scheduleReconnect("health check");
@@ -180,7 +180,7 @@ public class YaldaVpnService extends VpnService {
             }
             lastReconnectAt = now;
         }
-        Log.d(TAG, "auto reconnect: " + reason);
+        AppLog.d(TAG, "auto reconnect: " + reason);
         wantConnected = true;
         executor.execute(new Runnable() {
             @Override
@@ -258,14 +258,14 @@ public class YaldaVpnService extends VpnService {
         boolean fresh = hasProfile && fetchedAt > 0L && !savedSha.isEmpty()
                 && System.currentTimeMillis() - fetchedAt < PROFILE_MAX_AGE_MS;
         if (fresh && !pending) {
-            Log.d(TAG, "profile is fresh; connecting without update");
+            AppLog.d(TAG, "profile is fresh; connecting without update");
             updateState(STATE_CONNECTING, getString(R.string.detail_applying));
             if (tryConnect(profile)) {
                 return;
             }
             cleanup(false);
         } else if (pending) {
-            Log.d(TAG, "profile changed on the server; updating first");
+            AppLog.d(TAG, "profile changed on the server; updating first");
         }
         if (!wantConnected) {
             return;
@@ -286,9 +286,9 @@ public class YaldaVpnService extends VpnService {
                         .putString("profile_url", url.trim())
                         .putBoolean("update_pending", false)
                         .apply();
-                Log.d(TAG, "profile downloaded from " + url + ": " + size);
+                AppLog.d(TAG, "profile downloaded from " + url + ": " + size);
             } catch (Exception e) {
-                Log.w(TAG, "profile download failed " + url + ": " + e);
+                AppLog.w(TAG, "profile download failed " + url + ": " + e);
                 lastAttemptError = describe(e);
                 continue;
             }
@@ -301,7 +301,7 @@ public class YaldaVpnService extends VpnService {
             cleanup(false);
         }
         if (wantConnected && profile.exists() && profile.length() > 32) {
-            Log.d(TAG, "trying the saved profile");
+            AppLog.d(TAG, "trying the saved profile");
             if (tryConnect(profile)) {
                 return;
             }
@@ -318,6 +318,9 @@ public class YaldaVpnService extends VpnService {
     private boolean tryConnect(File profile) {
         CoreClient core = null;
         try {
+            if (Mobile.loadError != null) {
+                throw new IllegalStateException("Native library missing: " + Mobile.loadError);
+            }
             prepareProfile(profile);
             if (!wantConnected) {
                 return false;
@@ -342,7 +345,7 @@ public class YaldaVpnService extends VpnService {
             JSONObject applied = core.call("config.apply", apply, 120000);
             JSONArray warnings = applied.optJSONArray("warnings");
             if (warnings != null && warnings.length() > 0) {
-                Log.w(TAG, "config warnings: " + warnings);
+                AppLog.w(TAG, "config warnings: " + warnings);
             }
             if (!wantConnected) {
                 return false;
@@ -354,7 +357,7 @@ public class YaldaVpnService extends VpnService {
                 patch.put("logLevel", "warning");
                 core.call("config.patch", patch, 15000);
             } catch (Exception e) {
-                Log.w(TAG, "config.patch failed: " + e);
+                AppLog.w(TAG, "config.patch failed: " + e);
             }
 
             sendNetworkUpdate(core, true);
@@ -367,9 +370,9 @@ public class YaldaVpnService extends VpnService {
             updateState(STATE_CONNECTING, getString(R.string.detail_finding_node));
             String node = autoSelectNode(core);
             if (node != null) {
-                Log.d(TAG, "selected node: " + node);
+                AppLog.d(TAG, "selected node: " + node);
             } else {
-                Log.w(TAG, "no working node found, using the profile default");
+                AppLog.w(TAG, "no working node found, using the profile default");
             }
             if (!wantConnected) {
                 return false;
@@ -378,13 +381,13 @@ public class YaldaVpnService extends VpnService {
             if (Settings.isProxyMode(this)) {
                 if (node == null) {
                     lastAttemptError = getString(R.string.error_connect);
-                    Log.w(TAG, "proxy mode: no working node");
+                    AppLog.w(TAG, "proxy mode: no working node");
                     return false;
                 }
                 registerNetworkCallback();
                 markConnected(true);
                 updateNotification(getString(R.string.notification_connected));
-                Log.d(TAG, "proxy mode listening on socks=" + Settings.socksPort(this)
+                AppLog.d(TAG, "proxy mode listening on socks=" + Settings.socksPort(this)
                         + ", http=" + Settings.httpPort(this));
                 return true;
             }
@@ -409,10 +412,10 @@ public class YaldaVpnService extends VpnService {
                     try {
                         builder.addDisallowedApplication(pkg);
                     } catch (Exception e) {
-                        Log.w(TAG, "split tunneling skipped " + pkg + ": " + e.getMessage());
+                        AppLog.w(TAG, "split tunneling skipped " + pkg + ": " + e.getMessage());
                     }
                 }
-                Log.d(TAG, "split tunneling excludes " + excluded.size() + " app(s)");
+                AppLog.d(TAG, "split tunneling excludes " + excluded.size() + " app(s)");
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 builder.setMetered(false);
@@ -456,20 +459,20 @@ public class YaldaVpnService extends VpnService {
                 return false;
             }
             NetworkCheck.Result result = NetworkCheck.checkNow();
-            Log.d(TAG, "internal check: youtube=" + result.youtubeOk + ", facebook=" + result.facebookOk);
+            AppLog.d(TAG, "internal check: youtube=" + result.youtubeOk + ", facebook=" + result.facebookOk);
             if (!wantConnected) {
                 return false;
             }
             if (!result.youtubeOk && !result.facebookOk) {
                 lastAttemptError = getString(R.string.error_connect);
-                Log.w(TAG, "internal check failed");
+                AppLog.w(TAG, "internal check failed");
                 return false;
             }
             markConnected(false);
             updateNotification(getString(R.string.notification_connected));
             return true;
         } catch (Throwable t) {
-            Log.e(TAG, "connect attempt failed", t);
+            AppLog.e(TAG, "connect attempt failed", t);
             lastAttemptError = describe(t);
             if (core != null) {
                 synchronized (lock) {
@@ -529,9 +532,9 @@ public class YaldaVpnService extends VpnService {
                 out.write(buf, 0, n);
             }
             out.flush();
-            Log.d(TAG, "geo copied: " + name + " " + target.length());
+            AppLog.d(TAG, "geo copied: " + name + " " + target.length());
         } catch (Exception e) {
-            Log.w(TAG, "geo copy failed " + name + ": " + e);
+            AppLog.w(TAG, "geo copy failed " + name + ": " + e);
         } finally {
             if (input != null) {
                 try {
@@ -603,9 +606,9 @@ public class YaldaVpnService extends VpnService {
             } finally {
                 out.close();
             }
-            Log.d(TAG, "profile dns group: " + group);
+            AppLog.d(TAG, "profile dns group: " + group);
         } catch (Exception e) {
-            Log.w(TAG, "prepareProfile failed: " + e);
+            AppLog.w(TAG, "prepareProfile failed: " + e);
         }
     }
 
@@ -711,7 +714,7 @@ public class YaldaVpnService extends VpnService {
             out.flush();
             return target.length() > 32;
         } catch (Exception e) {
-            Log.w(TAG, "no bundled profile: " + e);
+            AppLog.w(TAG, "no bundled profile: " + e);
             return false;
         } finally {
             if (input != null) {
@@ -812,7 +815,7 @@ public class YaldaVpnService extends VpnService {
                     Candidate candidate = candidates.get(i);
                     if (candidate.name.equals(lastNode)) {
                         int delay = delayTest(core, candidate.name);
-                        Log.d(TAG, "last node " + candidate.name + " delay=" + delay);
+                        AppLog.d(TAG, "last node " + candidate.name + " delay=" + delay);
                         if (delay > 0 && testAndSelect(core, candidate, candidates.size())) {
                             return candidate.name;
                         }
@@ -855,14 +858,14 @@ public class YaldaVpnService extends VpnService {
                 }
                 if (bestIndex >= 0) {
                     Candidate chosen = batch.get(bestIndex);
-                    Log.d(TAG, "delay test chose " + chosen.name + " (" + bestDelay + " ms)");
+                    AppLog.d(TAG, "delay test chose " + chosen.name + " (" + bestDelay + " ms)");
                     if (testAndSelect(core, chosen, candidates.size())) {
                         return chosen.name;
                     }
                 }
             }
         } catch (Throwable t) {
-            Log.w(TAG, "node selection failed: " + t);
+            AppLog.w(TAG, "node selection failed: " + t);
         }
         return null;
     }
@@ -889,7 +892,7 @@ public class YaldaVpnService extends VpnService {
                 }
             }
         } catch (Exception e) {
-            Log.w(TAG, "rule.list failed: " + e);
+            AppLog.w(TAG, "rule.list failed: " + e);
         }
         return null;
     }
@@ -958,7 +961,7 @@ public class YaldaVpnService extends VpnService {
             }
             return true;
         } catch (Exception e) {
-            Log.w(TAG, "select failed for " + candidate.name + ": " + e);
+            AppLog.w(TAG, "select failed for " + candidate.name + ": " + e);
         }
         return false;
     }
@@ -980,7 +983,7 @@ public class YaldaVpnService extends VpnService {
             }
             core.call("network.update", params, 10000);
         } catch (Exception e) {
-            Log.w(TAG, "network.update failed: " + e);
+            AppLog.w(TAG, "network.update failed: " + e);
         }
     }
 
@@ -1012,7 +1015,7 @@ public class YaldaVpnService extends VpnService {
                 }
             }
         } catch (Exception e) {
-            Log.w(TAG, "dns lookup failed: " + e);
+            AppLog.w(TAG, "dns lookup failed: " + e);
         }
         return result;
     }
@@ -1042,7 +1045,7 @@ public class YaldaVpnService extends VpnService {
             public void onLost(Network network) {
                 if (connectedNow && wantConnected && prefs.getBoolean("wanted", false)
                         && Settings.autoReconnect(YaldaVpnService.this)) {
-                    Log.d(TAG, "network lost; will reconnect if needed");
+                    AppLog.d(TAG, "network lost; will reconnect if needed");
                     new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
                             new Runnable() {
                                 @Override
@@ -1061,7 +1064,7 @@ public class YaldaVpnService extends VpnService {
         try {
             connectivity.registerDefaultNetworkCallback(networkCallback);
         } catch (Exception e) {
-            Log.w(TAG, "network callback failed: " + e);
+            AppLog.w(TAG, "network callback failed: " + e);
             networkCallback = null;
         }
     }
@@ -1092,7 +1095,7 @@ public class YaldaVpnService extends VpnService {
                 try {
                     active.call("tun.stop", new JSONObject(), 10000);
                 } catch (Exception e) {
-                    Log.w(TAG, "tun.stop failed: " + e);
+                    AppLog.w(TAG, "tun.stop failed: " + e);
                 }
             }
             tunActive = false;

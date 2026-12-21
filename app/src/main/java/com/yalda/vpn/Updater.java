@@ -86,7 +86,7 @@ public final class Updater {
                 try {
                     release = find(app);
                 } catch (Exception e) {
-                    Log.w(TAG, "update check failed: " + e);
+                    AppLog.w(TAG, "update check failed: " + e);
                 }
                 latest = release;
                 final Release result = release;
@@ -170,7 +170,10 @@ public final class Updater {
             if (size <= 0L || size > MAX_BYTES) {
                 continue;
             }
-            if (best == null || compare(version, best.version) > 0) {
+            boolean exact = !"universal".equals(abi);
+            boolean bestUniversal = best != null && best.file.contains("universal");
+            if (best == null || compare(version, best.version) > 0
+                    || (compare(version, best.version) == 0 && exact && bestUniversal)) {
                 best = new Release(version, asset.optString("name"), url, size);
             }
         }
@@ -260,9 +263,9 @@ public final class Updater {
                         throw new IllegalStateException("Could not save the APK");
                     }
                     ok = target.length() > 0L;
-                    Log.d(TAG, "update downloaded: " + target.length() + " bytes");
+                    AppLog.d(TAG, "update downloaded: " + target.length() + " bytes");
                 } catch (Exception e) {
-                    Log.w(TAG, "update download failed: " + e);
+                    AppLog.w(TAG, "update download failed: " + e);
                 } finally {
                     if (out != null) {
                         try {

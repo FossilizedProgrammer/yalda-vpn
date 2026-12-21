@@ -157,7 +157,7 @@ public final class CoreClient implements FrameReceiver {
                 }
                 waiter.latch.countDown();
             } catch (Throwable t) {
-                Log.w(TAG, "bad core frame", t);
+                AppLog.w(TAG, "bad core frame", t);
             }
         }
     }

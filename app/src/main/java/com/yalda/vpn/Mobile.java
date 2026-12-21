@@ -1,8 +1,15 @@
 package com.yalda.vpn;
 
 public final class Mobile {
+    public static volatile String loadError;
+
     static {
-        System.loadLibrary("core_jni");
+        try {
+            System.loadLibrary("core_jni");
+        } catch (Throwable t) {
+            loadError = t.toString();
+            AppLog.e("YaldaVpn", "failed to load libcore_jni.so", t);
+        }
     }
 
     private Mobile() {}

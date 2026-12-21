@@ -30,7 +30,7 @@ public final class NetworkCheck {
         boolean yt = probe("https://www.youtube.com/generate_204");
         boolean fb = probe("https://www.facebook.com/");
         String msg = "YouTube: " + (yt ? "OK" : "FAIL") + ", Facebook: " + (fb ? "OK" : "FAIL");
-        Log.d(TAG, msg);
+        AppLog.d(TAG, msg);
         return new Result(yt, fb, msg);
     }
 
@@ -56,7 +56,7 @@ public final class NetworkCheck {
             conn.setRequestProperty("User-Agent", "Mozilla/5.0 YaldaVPN");
             conn.setRequestMethod("GET");
             int code = conn.getResponseCode();
-            Log.d(TAG, "probe " + urlStr + " -> " + code);
+            AppLog.d(TAG, "probe " + urlStr + " -> " + code);
             if (code >= 200 && code < 400) {
                 stream = conn.getInputStream();
                 byte[] buf = new byte[256];
@@ -65,7 +65,7 @@ public final class NetworkCheck {
             }
             return false;
         } catch (Exception e) {
-            Log.e(TAG, "probe failed " + urlStr + ": " + e);
+            AppLog.e(TAG, "probe failed " + urlStr + ": " + e);
             return false;
         } finally {
             if (stream != null) {
