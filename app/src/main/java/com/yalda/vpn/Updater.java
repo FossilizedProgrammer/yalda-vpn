@@ -33,7 +33,8 @@ public final class Updater {
     private static final long MAX_BYTES = 120L * 1024L * 1024L;
 
     private static volatile Release latest;
-    private static boolean checked;
+    private static volatile boolean checking;
+    private static volatile long lastCheckAt;
 
     private Updater() {}
 
@@ -66,18 +67,28 @@ public final class Updater {
         return latest;
     }
 
-    /** One check per process, so a failure is not retried on every screen. */
+    /** Checks for an update, retrying after a failed check instead of giving up for the whole process. */
     public static void checkOnce(final Context context, final Listener listener) {
         final Release found = latest;
-        if (checked) {
+        if (found != null) {
             listener.onResult(found);
             return;
         }
-        checked = true;
+        long now = System.currentTimeMillis();
+        if (checking) {
+            listener.onResult(latest);
+            return;
+        }
+        if (lastCheckAt > 0L && now - lastCheckAt < 60000L) {
+            listener.onResult(latest);
+            return;
+        }
+        checking = true;
         check(context, listener);
     }
 
     public static void check(final Context context, final Listener listener) {
+        checking = true;
         final Context app = context.getApplicationContext();
         new Thread(new Runnable() {
             @Override
@@ -96,40 +107,100 @@ public final class Updater {
                         listener.onResult(result);
                     }
                 });
+                checking = false;
+                lastCheckAt = System.currentTimeMillis();
             }
         }, "yalda-update").start();
     }
 
     private static Release find(Context context) throws Exception {
-        HttpURLConnection conn = (HttpURLConnection) new URL(API).openConnection(proxy(context));
+        try {
+            HttpURLConnection conn = (HttpURLConnection) new URL(API).openConnection(proxy(context));
+            try {
+                conn.setConnectTimeout(10000);
+                conn.setReadTimeout(10000);
+                conn.setRequestProperty("Accept", "application/vnd.github+json");
+                conn.setRequestProperty("User-Agent", "YaldaVPN");
+                conn.setRequestProperty("X-GitHub-Api-Version", "2022-11-28");
+                if (conn.getResponseCode() != HttpURLConnection.HTTP_OK) {
+                    throw new IllegalStateException("GitHub HTTP " + conn.getResponseCode());
+                }
+                StringBuilder body = new StringBuilder();
+                InputStream input = conn.getInputStream();
+                try {
+                    byte[] chunk = new byte[4096];
+                    int n;
+                    while ((n = input.read(chunk)) != -1) {
+                        body.append(new String(chunk, 0, n, "UTF-8"));
+                        if (body.length() > 512 * 1024) {
+                            break;
+                        }
+                    }
+                } finally {
+                    input.close();
+                }
+                return parse(body.toString(), BuildConfig.VERSION_NAME, java.util.Arrays.asList(
+                        android.os.Build.SUPPORTED_ABIS));
+            } finally {
+                conn.disconnect();
+            }
+        } catch (Exception e) {
+            AppLog.w(TAG, "GitHub API update check failed: " + e);
+            return findFromVersionFile(context);
+        }
+    }
+
+    /** Fallback when the GitHub API is unreachable: read a plain version file on raw.githubusercontent.com. */
+    private static Release findFromVersionFile(Context context) throws Exception {
+        String versionUrl = "https://raw.githubusercontent.com/FossilizedProgrammer/yalda-vpn/master/version.txt";
+        HttpURLConnection conn = (HttpURLConnection) new URL(versionUrl).openConnection(proxy(context));
         try {
             conn.setConnectTimeout(10000);
             conn.setReadTimeout(10000);
-            conn.setRequestProperty("Accept", "application/vnd.github+json");
             conn.setRequestProperty("User-Agent", "YaldaVPN");
-            conn.setRequestProperty("X-GitHub-Api-Version", "2022-11-28");
             if (conn.getResponseCode() != HttpURLConnection.HTTP_OK) {
-                throw new IllegalStateException("GitHub HTTP " + conn.getResponseCode());
+                throw new IllegalStateException("version file HTTP " + conn.getResponseCode());
             }
             StringBuilder body = new StringBuilder();
             InputStream input = conn.getInputStream();
             try {
-                byte[] chunk = new byte[4096];
+                byte[] chunk = new byte[256];
                 int n;
                 while ((n = input.read(chunk)) != -1) {
                     body.append(new String(chunk, 0, n, "UTF-8"));
-                    if (body.length() > 512 * 1024) {
+                    if (body.length() > 64) {
                         break;
                     }
                 }
             } finally {
                 input.close();
             }
-            return parse(body.toString(), BuildConfig.VERSION_NAME, java.util.Arrays.asList(
-                    android.os.Build.SUPPORTED_ABIS));
+            String text = body.toString().trim();
+            Matcher matcher = VERSION.matcher(text);
+            if (!matcher.find()) {
+                throw new IllegalStateException("no version in version file");
+            }
+            String version = matcher.group(0);
+            if (compare(version, BuildConfig.VERSION_NAME) <= 0) {
+                return null;
+            }
+            String abi = chooseAbi(java.util.Arrays.asList(android.os.Build.SUPPORTED_ABIS));
+            String file = "YaldaVPN-" + version + "-" + abi + ".apk";
+            String url = "https://github.com/" + REPO + "/releases/download/v" + version + "/" + file;
+            return new Release(version, file, url, 0L);
         } finally {
             conn.disconnect();
         }
+    }
+
+    private static String chooseAbi(java.util.List<String> supported) {
+        if (supported.contains("arm64-v8a")) {
+            return "arm64-v8a";
+        }
+        if (supported.contains("armeabi-v7a")) {
+            return "armeabi-v7a";
+        }
+        return "universal";
     }
 
     /** Picks the newest APK asset that runs on this phone and is newer than the running app. */
@@ -216,7 +287,13 @@ public final class Updater {
     /** True when the APK for this release is already on the phone. */
     public static boolean isDownloaded(Context context, Release release) {
         File file = updateFile(context);
-        return release != null && file.exists() && file.length() == release.size;
+        if (release == null || !file.exists()) {
+            return false;
+        }
+        if (release.size <= 0L) {
+            return file.length() > 0L;
+        }
+        return file.length() == release.size;
     }
 
     public static void download(final Context context, final Release release,

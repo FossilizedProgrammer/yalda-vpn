@@ -66,6 +66,7 @@ public class YaldaVpnService extends VpnService {
     private volatile boolean connectedNow;
     private volatile int healthFailures;
     private volatile long lastReconnectAt;
+    private volatile long lastProbeMs;
     private java.util.concurrent.ScheduledExecutorService watchdog;
     private long lastWatchdogRun;
     private ConnectivityManager connectivity;
@@ -124,21 +125,27 @@ public class YaldaVpnService extends VpnService {
             healthFailures = 0;
             return;
         }
-        if (probeTunnel()) {
+        boolean ok = probeTunnel();
+        long latency = lastProbeMs;
+        if (ok && latency <= 6000L) {
             healthFailures = 0;
             return;
         }
         healthFailures++;
-        AppLog.w(TAG, "tunnel health check failed (" + healthFailures + ")");
+        AppLog.w(TAG, "tunnel health check failed or slow (" + healthFailures
+                + "): ok=" + ok + ", latency=" + latency + "ms");
         if (healthFailures >= 2) {
             healthFailures = 0;
-            scheduleReconnect("health check");
+            markBadNode(prefs == null ? "" : prefs.getString("last_node", ""));
+            scheduleReconnect(ok ? "slow node" : "health check");
         }
     }
 
     private boolean probeTunnel() {
         java.net.HttpURLConnection conn = null;
         InputStream input = null;
+        long started = System.currentTimeMillis();
+        boolean ok = false;
         try {
             java.net.URL url = new java.net.URL("https://www.gstatic.com/generate_204");
             conn = (java.net.HttpURLConnection) url.openConnection();
@@ -150,12 +157,14 @@ public class YaldaVpnService extends VpnService {
                 input = conn.getInputStream();
                 byte[] buf = new byte[64];
                 input.read(buf);
+                ok = true;
                 return true;
             }
             return false;
         } catch (Exception e) {
             return false;
         } finally {
+            lastProbeMs = System.currentTimeMillis() - started;
             if (input != null) {
                 try {
                     input.close();
@@ -201,6 +210,9 @@ public class YaldaVpnService extends VpnService {
         String action = intent == null ? null : intent.getAction();
         if (ACTION_DISCONNECT.equals(action)) {
             wantConnected = false;
+            if (connectedNow && lastProbeMs > 4000L && prefs != null) {
+                markBadNode(prefs.getString("last_node", ""));
+            }
             prefs.edit().putBoolean("wanted", false).apply();
             startForegroundCompat(getString(R.string.notification_connecting));
             executor.execute(new Runnable() {
@@ -466,6 +478,7 @@ public class YaldaVpnService extends VpnService {
             if (!result.youtubeOk && !result.facebookOk) {
                 lastAttemptError = getString(R.string.error_connect);
                 AppLog.w(TAG, "internal check failed");
+                markBadNode(node);
                 return false;
             }
             markConnected(false);
@@ -742,9 +755,53 @@ public class YaldaVpnService extends VpnService {
         }
     }
 
+    private java.util.Set<String> badNodes() {
+        java.util.Set<String> result = new java.util.HashSet<String>();
+        if (prefs == null) {
+            return result;
+        }
+        long at = prefs.getLong("bad_nodes_at", 0L);
+        if (at > 0L && System.currentTimeMillis() - at > 24L * 60L * 60L * 1000L) {
+            prefs.edit().remove("bad_nodes").remove("bad_nodes_at").apply();
+            return result;
+        }
+        String stored = prefs.getString("bad_nodes", "");
+        if (stored != null && !stored.isEmpty()) {
+            for (String part : stored.split(",")) {
+                String name = part.trim();
+                if (!name.isEmpty()) {
+                    result.add(name);
+                }
+            }
+        }
+        return result;
+    }
+
+    private void markBadNode(String node) {
+        if (node == null || node.trim().isEmpty() || prefs == null) {
+            return;
+        }
+        node = node.trim();
+        java.util.Set<String> set = badNodes();
+        if (!set.add(node)) {
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (String name : set) {
+            if (sb.length() > 0) {
+                sb.append(",");
+            }
+            sb.append(name);
+        }
+        prefs.edit().putString("bad_nodes", sb.toString())
+                .putLong("bad_nodes_at", System.currentTimeMillis()).apply();
+        AppLog.w(TAG, "marked slow/unusable node for skipping: " + node);
+    }
+
     /** Finds the group the MATCH rule uses, tests its nodes through the core, and selects a working one. */
     private String autoSelectNode(CoreClient core) {
         try {
+            final Set<String> bad = badNodes();
             JSONObject groupsResponse = core.call("proxy.groups", new JSONObject(), 15000);
             JSONArray groupsJson = groupsResponse.optJSONArray("groups");
             if (groupsJson == null) {
@@ -807,10 +864,21 @@ public class YaldaVpnService extends VpnService {
             if (candidates.isEmpty()) {
                 return null;
             }
+            if (!bad.isEmpty()) {
+                java.util.List<Candidate> filtered = new java.util.ArrayList<Candidate>();
+                for (Candidate c : candidates) {
+                    if (!bad.contains(c.name)) {
+                        filtered.add(c);
+                    }
+                }
+                if (!filtered.isEmpty()) {
+                    candidates = filtered;
+                }
+            }
 
             // Try the node that worked last time first, if it still answers.
             String lastNode = prefs == null ? "" : prefs.getString("last_node", "");
-            if (!lastNode.isEmpty()) {
+            if (!lastNode.isEmpty() && !bad.contains(lastNode)) {
                 for (int i = 0; i < candidates.size(); i++) {
                     Candidate candidate = candidates.get(i);
                     if (candidate.name.equals(lastNode)) {

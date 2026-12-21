@@ -283,7 +283,14 @@ public class MainActivity extends Activity {
         super.onResume();
         if (!Lang.current(this).equals(appliedLang)) {
             recreate();
+            return;
         }
+        Updater.checkOnce(this, new Updater.Listener() {
+            @Override
+            public void onResult(Updater.Release release) {
+                showUpdate(release);
+            }
+        });
     }
 
     @Override
