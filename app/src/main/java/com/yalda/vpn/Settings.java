@@ -1,0 +1,180 @@
+package com.yalda.vpn;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.net.ConnectivityManager;
+import android.net.LinkAddress;
+import android.net.LinkProperties;
+import android.net.Network;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/** Stored user choices. Default language is English, default mode is VPN. */
+public final class Settings {
+    private static final String PREFS = "yalda_state";
+
+    public static final String[] DEFAULT_URLS = new String[] {
+            "https://raw.githubusercontent.com/passionsu-su/free-nodes/main/clash/cn.yaml",
+            "https://raw.githubusercontent.com/lemonnova/free-clash-nodes/main/clash.yaml",
+            "https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/clash_config.yaml",
+            "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/clash.yaml",
+            "https://raw.githubusercontent.com/Komeiji6/Clash-config/main/cmfa-merged-config.yaml"
+    };
+
+    public static final int MIN_PORT = 1024;
+    public static final int MAX_PORT = 65535;
+    public static final int DEFAULT_SOCKS_PORT = 1080;
+    public static final int DEFAULT_HTTP_PORT = 8080;
+
+    private Settings() {}
+
+    public static SharedPreferences prefs(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    public static String language(Context context) {
+        String code = prefs(context).getString("lang", "en");
+        if (code == null || code.isEmpty()) {
+            return "en";
+        }
+        return code;
+    }
+
+    public static void setLanguage(Context context, String code) {
+        prefs(context).edit().putString("lang", code).apply();
+    }
+
+    public static boolean isProxyMode(Context context) {
+        return "proxy".equals(prefs(context).getString("mode", "vpn"));
+    }
+
+    public static void setProxyMode(Context context, boolean proxy) {
+        prefs(context).edit().putString("mode", proxy ? "proxy" : "vpn").apply();
+    }
+
+    public static boolean autoReconnect(Context context) {
+        return prefs(context).getBoolean("auto_reconnect", false);
+    }
+
+    public static void setAutoReconnect(Context context, boolean value) {
+        prefs(context).edit().putBoolean("auto_reconnect", value).apply();
+    }
+
+    public static boolean killSwitch(Context context) {
+        return prefs(context).getBoolean("kill_switch", false);
+    }
+
+    public static void setKillSwitch(Context context, boolean value) {
+        prefs(context).edit().putBoolean("kill_switch", value).apply();
+    }
+
+    public static boolean splitEnabled(Context context) {
+        return prefs(context).getBoolean("split_enabled", false);
+    }
+
+    public static void setSplitEnabled(Context context, boolean value) {
+        prefs(context).edit().putBoolean("split_enabled", value).apply();
+    }
+
+    public static Set<String> splitApps(Context context) {
+        Set<String> stored = prefs(context).getStringSet("split_apps", null);
+        if (stored == null) {
+            return new HashSet<String>();
+        }
+        return new HashSet<String>(stored);
+    }
+
+    public static void setSplitApps(Context context, Set<String> apps) {
+        prefs(context).edit().putStringSet("split_apps", new HashSet<String>(apps)).apply();
+    }
+
+    public static boolean shareLan(Context context) {
+        return prefs(context).getBoolean("share_lan", false);
+    }
+
+    public static void setShareLan(Context context, boolean value) {
+        prefs(context).edit().putBoolean("share_lan", value).apply();
+    }
+
+    public static int socksPort(Context context) {
+        return clampPort(prefs(context).getInt("socks_port", DEFAULT_SOCKS_PORT), DEFAULT_SOCKS_PORT);
+    }
+
+    public static int httpPort(Context context) {
+        return clampPort(prefs(context).getInt("http_port", DEFAULT_HTTP_PORT), DEFAULT_HTTP_PORT);
+    }
+
+    public static void setPorts(Context context, int socks, int http) {
+        prefs(context).edit()
+                .putInt("socks_port", clampPort(socks, DEFAULT_SOCKS_PORT))
+                .putInt("http_port", clampPort(http, DEFAULT_HTTP_PORT))
+                .apply();
+    }
+
+    private static int clampPort(int value, int fallback) {
+        return value < MIN_PORT || value > MAX_PORT ? fallback : value;
+    }
+
+    public static ArrayList<String> profileUrls(Context context) {
+        String stored = prefs(context).getString("profile_urls", null);
+        ArrayList<String> result = new ArrayList<String>();
+        if (stored == null) {
+            result.addAll(Arrays.asList(DEFAULT_URLS));
+            return result;
+        }
+        for (String line : stored.split("\n")) {
+            String url = line.trim();
+            if (!url.isEmpty() && !result.contains(url)) {
+                result.add(url);
+            }
+        }
+        return result;
+    }
+
+    public static void saveProfileUrls(Context context, List<String> urls) {
+        StringBuilder out = new StringBuilder();
+        for (String url : urls) {
+            String clean = url == null ? "" : url.trim();
+            if (clean.isEmpty()) {
+                continue;
+            }
+            if (out.length() > 0) {
+                out.append('\n');
+            }
+            out.append(clean);
+        }
+        prefs(context).edit().putString("profile_urls", out.toString()).apply();
+    }
+
+    /** IPv4 address of the active network on this phone, or null when there is none. */
+    public static String lanAddress(Context context) {
+        try {
+            ConnectivityManager cm =
+                    (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) {
+                return null;
+            }
+            Network active = cm.getActiveNetwork();
+            if (active == null) {
+                return null;
+            }
+            LinkProperties link = cm.getLinkProperties(active);
+            if (link == null) {
+                return null;
+            }
+            for (LinkAddress address : link.getLinkAddresses()) {
+                InetAddress inet = address.getAddress();
+                if (inet instanceof Inet4Address && !inet.isLoopbackAddress()) {
+                    return inet.getHostAddress();
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
+}

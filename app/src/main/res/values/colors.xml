@@ -1,0 +1,10 @@
+<resources>
+    <color name="bg_dark">#FDF3E6</color>
+    <color name="text_primary">#33201E</color>
+    <color name="text_muted">#7A5F58</color>
+    <color name="accent">#A63A46</color>
+    <color name="success">#2F7D4C</color>
+    <color name="danger">#B23A48</color>
+    <color name="warning">#B07A1E</color>
+    <color name="icon_bg">#FDF3E6</color>
+</resources>

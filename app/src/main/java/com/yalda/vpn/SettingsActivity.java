@@ -1,0 +1,511 @@
+package com.yalda.vpn;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.os.Bundle;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
+import android.widget.ScrollView;
+import android.widget.Switch;
+import android.widget.TextView;
+import android.widget.Toast;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Language, connection mode, split tunneling, LAN sharing, ports and profile URLs. */
+public class SettingsActivity extends Activity {
+    private LinearLayout root;
+    private LinearLayout urlList;
+    private EditText urlInput;
+    private TextView splitCount;
+    private TextView lanAddress;
+    private TextView socksValue;
+    private TextView httpValue;
+
+    @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(Lang.wrap(base));
+    }
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackgroundResource(R.drawable.bg_screen);
+        ImageView bg = new ImageView(this);
+        bg.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        bg.setImageResource(R.drawable.bg_space);
+        frame.addView(bg, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        int pad = dp(20);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setClipToPadding(false);
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(pad, dp(18), pad, dp(28));
+        scroll.addView(root);
+        frame.addView(scroll, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(frame);
+
+        root.addView(buildHeader(getString(R.string.settings_title)));
+        root.addView(buildLanguageCard());
+        root.addView(buildModeCard());
+        root.addView(buildReconnectCard());
+        root.addView(buildKillSwitchCard());
+        root.addView(buildSplitCard());
+        root.addView(buildShareCard());
+        root.addView(buildPortsCard());
+        root.addView(buildUrlsCard());
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshSplitCount();
+        refreshLanAddress();
+    }
+
+    private View buildHeader(String title) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        TextView back = new TextView(this);
+        back.setText("\u2190");
+        back.setTextSize(24f);
+        back.setTextColor(getColor(R.color.text_primary));
+        back.setGravity(Gravity.CENTER);
+        back.setContentDescription(getString(R.string.back));
+        back.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                finish();
+            }
+        });
+        row.addView(back, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        TextView label = new TextView(this);
+        label.setText(title);
+        label.setTextSize(22f);
+        label.setTextColor(getColor(R.color.text_primary));
+        label.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        label.setPadding(dp(8), 0, 0, 0);
+        row.addView(label);
+        return row;
+    }
+
+    private LinearLayout card(String title) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackgroundResource(R.drawable.bg_card);
+        card.setPadding(dp(18), dp(16), dp(18), dp(16));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(14);
+        card.setLayoutParams(lp);
+        TextView heading = new TextView(this);
+        heading.setText(title);
+        heading.setTextSize(14f);
+        heading.setTextColor(getColor(R.color.accent));
+        heading.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        heading.setPadding(0, 0, 0, dp(6));
+        card.addView(heading);
+        return card;
+    }
+
+    private TextView body(String text) {
+        TextView view = new TextView(this);
+        view.setText(text);
+        view.setTextSize(13f);
+        view.setLineSpacing(dp(3), 1f);
+        view.setTextColor(getColor(R.color.text_muted));
+        view.setPadding(0, dp(4), 0, dp(4));
+        return view;
+    }
+
+    private RadioButton radio(String text, int id) {
+        RadioButton button = new RadioButton(this);
+        button.setId(id);
+        button.setText(text);
+        button.setTextSize(15f);
+        button.setTextColor(getColor(R.color.text_primary));
+        button.setPadding(dp(4), dp(6), dp(4), dp(6));
+        return button;
+    }
+
+    private View buildLanguageCard() {
+        LinearLayout card = card(getString(R.string.language));
+        RadioGroup group = new RadioGroup(this);
+        group.setOrientation(RadioGroup.VERTICAL);
+        final int baseId = 1001;
+        for (int i = 0; i < Lang.CODES.length; i++) {
+            group.addView(radio(Lang.LABELS[i], baseId + i));
+        }
+        group.check(baseId + Lang.indexOf(Lang.current(this)));
+        group.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(RadioGroup parent, int checkedId) {
+                int index = checkedId - baseId;
+                if (index >= 0 && index < Lang.CODES.length) {
+                    Lang.apply(SettingsActivity.this, Lang.CODES[index]);
+                }
+            }
+        });
+        card.addView(group);
+        card.addView(body(getString(R.string.language_hint)));
+        return card;
+    }
+
+    private View buildModeCard() {
+        LinearLayout card = card(getString(R.string.mode_title));
+        RadioGroup group = new RadioGroup(this);
+        group.setOrientation(RadioGroup.VERTICAL);
+        final int VPN_ID = 2001;
+        final int PROXY_ID = 2002;
+        group.addView(radio(getString(R.string.mode_vpn), VPN_ID));
+        group.addView(radio(getString(R.string.mode_proxy), PROXY_ID));
+        group.check(Settings.isProxyMode(this) ? PROXY_ID : VPN_ID);
+        group.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(RadioGroup parent, int checkedId) {
+                Settings.setProxyMode(SettingsActivity.this, checkedId == PROXY_ID);
+            }
+        });
+        card.addView(group);
+        card.addView(body(getString(R.string.mode_hint)));
+        card.addView(body(getString(R.string.next_connect)));
+        return card;
+    }
+
+    private Switch switchRow(String text, boolean checked, final java.util.function.Consumer<Boolean> onChange) {
+        Switch toggle = new Switch(this);
+        toggle.setText(text);
+        toggle.setTextSize(15f);
+        toggle.setTextColor(getColor(R.color.text_primary));
+        toggle.setChecked(checked);
+        toggle.setPadding(0, dp(6), 0, dp(6));
+        toggle.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(android.widget.CompoundButton buttonView, boolean isChecked) {
+                onChange.accept(isChecked);
+            }
+        });
+        return toggle;
+    }
+
+    private View buildReconnectCard() {
+        LinearLayout card = card(getString(R.string.auto_reconnect));
+        card.addView(switchRow(getString(R.string.auto_reconnect), Settings.autoReconnect(this),
+                new java.util.function.Consumer<Boolean>() {
+                    @Override
+                    public void accept(Boolean value) {
+                        Settings.setAutoReconnect(SettingsActivity.this, value);
+                    }
+                }));
+        card.addView(body(getString(R.string.auto_reconnect_hint)));
+        return card;
+    }
+
+    private View buildKillSwitchCard() {
+        LinearLayout card = card(getString(R.string.kill_switch));
+        card.addView(switchRow(getString(R.string.kill_switch), Settings.killSwitch(this),
+                new java.util.function.Consumer<Boolean>() {
+                    @Override
+                    public void accept(Boolean value) {
+                        Settings.setKillSwitch(SettingsActivity.this, value);
+                    }
+                }));
+        card.addView(body(getString(R.string.kill_switch_hint)));
+        return card;
+    }
+
+    private View buildSplitCard() {
+        LinearLayout card = card(getString(R.string.split_title));
+        card.addView(switchRow(getString(R.string.split_enable), Settings.splitEnabled(this),
+                new java.util.function.Consumer<Boolean>() {
+                    @Override
+                    public void accept(Boolean value) {
+                        Settings.setSplitEnabled(SettingsActivity.this, value);
+                    }
+                }));
+        splitCount = body("");
+        card.addView(splitCount);
+        Button choose = new Button(this);
+        choose.setText(R.string.split_choose);
+        choose.setTextColor(getColor(R.color.text_primary));
+        choose.setTextSize(14f);
+        choose.setAllCaps(false);
+        choose.setBackgroundResource(R.drawable.btn_secondary);
+        choose.setStateListAnimator(null);
+        choose.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(SettingsActivity.this, SplitTunnelActivity.class));
+            }
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(46));
+        lp.topMargin = dp(8);
+        card.addView(choose, lp);
+        card.addView(body(getString(R.string.split_hint)));
+        card.addView(body(getString(R.string.next_connect)));
+        return card;
+    }
+
+    private void refreshSplitCount() {
+        if (splitCount == null) {
+            return;
+        }
+        int count = Settings.splitApps(this).size();
+        splitCount.setText(count == 0
+                ? getString(R.string.split_none)
+                : getString(R.string.split_count, count));
+    }
+
+    private View buildShareCard() {
+        LinearLayout card = card(getString(R.string.share_lan));
+        card.addView(switchRow(getString(R.string.share_lan), Settings.shareLan(this),
+                new java.util.function.Consumer<Boolean>() {
+                    @Override
+                    public void accept(Boolean value) {
+                        Settings.setShareLan(SettingsActivity.this, value);
+                        refreshLanAddress();
+                    }
+                }));
+        lanAddress = new TextView(this);
+        lanAddress.setTextSize(13f);
+        lanAddress.setTextColor(getColor(R.color.accent));
+        lanAddress.setPadding(0, dp(4), 0, dp(4));
+        card.addView(lanAddress);
+        card.addView(body(getString(R.string.share_lan_hint)));
+        card.addView(body(getString(R.string.next_connect)));
+        return card;
+    }
+
+    private void refreshLanAddress() {
+        if (lanAddress == null) {
+            return;
+        }
+        if (!Settings.shareLan(this)) {
+            lanAddress.setVisibility(View.GONE);
+            return;
+        }
+        String ip = Settings.lanAddress(this);
+        if (ip == null) {
+            lanAddress.setText(R.string.next_connect);
+        } else {
+            String text = getString(R.string.share_lan_address, ip)
+                    + "\nSOCKS5 " + ip + ":" + Settings.socksPort(this)
+                    + "  ·  HTTP " + ip + ":" + Settings.httpPort(this);
+            lanAddress.setText(text);
+        }
+        lanAddress.setVisibility(View.VISIBLE);
+    }
+
+    private View buildPortsCard() {
+        LinearLayout card = card(getString(R.string.ports_title));
+        socksValue = portRow(card, getString(R.string.socks_port), true);
+        httpValue = portRow(card, getString(R.string.http_port), false);
+        card.addView(body(getString(R.string.ports_hint)));
+        renderPorts();
+        return card;
+    }
+
+    private TextView portRow(LinearLayout card, String label, final boolean socks) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(8), 0, dp(8));
+        TextView title = new TextView(this);
+        title.setText(label);
+        title.setTextSize(15f);
+        title.setTextColor(getColor(R.color.text_primary));
+        row.addView(title, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        final TextView value = new TextView(this);
+        value.setTextSize(16f);
+        value.setTextColor(getColor(R.color.accent));
+        value.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        row.addView(value);
+        row.setClickable(true);
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                promptPort(socks);
+            }
+        });
+        card.addView(row);
+        return value;
+    }
+
+    private void renderPorts() {
+        if (socksValue != null) {
+            socksValue.setText(String.valueOf(Settings.socksPort(this)));
+        }
+        if (httpValue != null) {
+            httpValue.setText(String.valueOf(Settings.httpPort(this)));
+        }
+    }
+
+    private void promptPort(final boolean socks) {
+        final EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        input.setHint(R.string.port_prompt);
+        input.setText(String.valueOf(socks ? Settings.socksPort(this) : Settings.httpPort(this)));
+        input.setTextColor(getColor(R.color.text_primary));
+        input.setHintTextColor(getColor(R.color.text_muted));
+        new AlertDialog.Builder(this)
+                .setTitle(socks ? R.string.socks_port : R.string.http_port)
+                .setView(input)
+                .setPositiveButton(R.string.port_save, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        int value;
+                        try {
+                            value = Integer.parseInt(input.getText().toString().trim());
+                        } catch (Exception e) {
+                            Toast.makeText(SettingsActivity.this, R.string.port_invalid,
+                                    Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        int other = socks ? Settings.httpPort(SettingsActivity.this)
+                                : Settings.socksPort(SettingsActivity.this);
+                        if (value < Settings.MIN_PORT || value > Settings.MAX_PORT || value == other) {
+                            Toast.makeText(SettingsActivity.this, R.string.port_invalid,
+                                    Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        if (socks) {
+                            Settings.setPorts(SettingsActivity.this, value, other);
+                        } else {
+                            Settings.setPorts(SettingsActivity.this, other, value);
+                        }
+                        renderPorts();
+                        refreshLanAddress();
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private View buildUrlsCard() {
+        LinearLayout card = card(getString(R.string.urls_title));
+        card.addView(body(getString(R.string.urls_hint)));
+        urlList = new LinearLayout(this);
+        urlList.setOrientation(LinearLayout.VERTICAL);
+        card.addView(urlList);
+        LinearLayout addRow = new LinearLayout(this);
+        addRow.setOrientation(LinearLayout.HORIZONTAL);
+        addRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams addRowLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        addRowLp.topMargin = dp(10);
+        urlInput = new EditText(this);
+        urlInput.setHint(R.string.url_hint);
+        urlInput.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
+        urlInput.setTextColor(getColor(R.color.text_primary));
+        urlInput.setHintTextColor(getColor(R.color.text_muted));
+        urlInput.setTextSize(13f);
+        urlInput.setBackgroundResource(R.drawable.bg_input);
+        urlInput.setPadding(dp(12), dp(10), dp(12), dp(10));
+        addRow.addView(urlInput, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        Button add = new Button(this);
+        add.setText(R.string.add_url);
+        add.setTextColor(getColor(R.color.text_primary));
+        add.setTextSize(14f);
+        add.setAllCaps(false);
+        add.setBackgroundResource(R.drawable.btn_secondary);
+        add.setStateListAnimator(null);
+        LinearLayout.LayoutParams addLp = new LinearLayout.LayoutParams(dp(90), dp(46));
+        addLp.leftMargin = dp(8);
+        add.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                addUrl();
+            }
+        });
+        addRow.addView(add, addLp);
+        card.addView(addRow, addRowLp);
+        refreshUrls();
+        return card;
+    }
+
+    private void refreshUrls() {
+        urlList.removeAllViews();
+        List<String> urls = Settings.profileUrls(this);
+        if (urls.isEmpty()) {
+            urlList.addView(body(getString(R.string.urls_empty)));
+            return;
+        }
+        for (int i = 0; i < urls.size(); i++) {
+            final String url = urls.get(i);
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(0, dp(8), 0, dp(8));
+            TextView text = new TextView(this);
+            text.setText(url);
+            text.setTextSize(12f);
+            text.setTextColor(getColor(R.color.text_primary));
+            row.addView(text, new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            TextView remove = new TextView(this);
+            remove.setText(R.string.remove);
+            remove.setTextSize(13f);
+            remove.setTextColor(getColor(R.color.danger));
+            remove.setPadding(dp(10), dp(6), dp(4), dp(6));
+            remove.setClickable(true);
+            remove.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    List<String> current = Settings.profileUrls(SettingsActivity.this);
+                    current.remove(url);
+                    Settings.saveProfileUrls(SettingsActivity.this, current);
+                    refreshUrls();
+                }
+            });
+            row.addView(remove);
+            urlList.addView(row);
+        }
+    }
+
+    private void addUrl() {
+        String url = urlInput.getText().toString().trim();
+        if (url.isEmpty()) {
+            Toast.makeText(this, R.string.error_empty_url, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!url.startsWith("http://") && !url.startsWith("https://")) {
+            Toast.makeText(this, R.string.url_hint, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        List<String> urls = new ArrayList<String>(Settings.profileUrls(this));
+        if (!urls.contains(url)) {
+            urls.add(url);
+            Settings.saveProfileUrls(this, urls);
+        }
+        urlInput.setText("");
+        refreshUrls();
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+}
