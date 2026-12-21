@@ -80,4 +80,20 @@
     <string name="detail_reconnecting">Соединение потеряно. Переподключение…</string>
     <string name="auto_reconnect">Автопереподключение</string>
     <string name="auto_reconnect_hint">При обрыве связи приложение подключится снова. После нажатия «Отключить» оно не переподключается.</string>
+
+    <string name="detail_connected_ip_country">Подключено · IP: %1$s · %2$s</string>
+    <string name="battery_title">Батарея</string>
+    <string name="battery_allow">Держать VPN в фоне</string>
+    <string name="battery_ok">Энергосбережение для этого приложения отключено.</string>
+    <string name="battery_need">Android может остановить VPN для экономии заряда.</string>
+    <string name="battery_action">Открыть настройки батареи</string>
+    <string name="battery_hint">Отключите оптимизацию батареи для приложения, чтобы Android держал VPN при выключенном экране.</string>
+    <string name="battery_dialog_title">Оставить VPN включённым</string>
+    <string name="battery_dialog_message">Android может остановить VPN для экономии заряда. На следующем экране разрешите Yalda VPN работать без оптимизации батареи.</string>
+    <string name="battery_later">Позже</string>
+    <string name="update_available">Доступна версия %1$s</string>
+    <string name="update_download">Скачать</string>
+    <string name="update_downloading">Загрузка…</string>
+    <string name="update_install">Установить</string>
+    <string name="update_failed">Не удалось скачать обновление.</string>
 </resources>

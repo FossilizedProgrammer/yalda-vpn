@@ -80,4 +80,20 @@
     <string name="detail_reconnecting">Se perdió la conexión. Reconectando…</string>
     <string name="auto_reconnect">Reconectar automáticamente</string>
     <string name="auto_reconnect_hint">Si se corta la conexión, la app se conecta de nuevo. No reconecta después de pulsar Desconectar.</string>
+
+    <string name="detail_connected_ip_country">Conectado · IP: %1$s · %2$s</string>
+    <string name="battery_title">Batería</string>
+    <string name="battery_allow">Mantener la VPN en segundo plano</string>
+    <string name="battery_ok">El ahorro de batería está desactivado para esta app.</string>
+    <string name="battery_need">Android puede detener la VPN para ahorrar batería.</string>
+    <string name="battery_action">Abrir ajustes de batería</string>
+    <string name="battery_hint">Haz que esta app no se optimice para que Android mantenga la VPN con la pantalla apagada.</string>
+    <string name="battery_dialog_title">Mantén la VPN activa</string>
+    <string name="battery_dialog_message">Android puede detener la VPN para ahorrar batería. En la siguiente pantalla, permite que Yalda VPN funcione sin optimización de batería.</string>
+    <string name="battery_later">Luego</string>
+    <string name="update_available">La versión %1$s está disponible</string>
+    <string name="update_download">Descargar</string>
+    <string name="update_downloading">Descargando…</string>
+    <string name="update_install">Instalar</string>
+    <string name="update_failed">No se pudo descargar la actualización.</string>
 </resources>

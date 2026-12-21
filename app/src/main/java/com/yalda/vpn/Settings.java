@@ -19,6 +19,15 @@ public final class Settings {
     private static final String PREFS = "yalda_state";
 
     public static final String[] DEFAULT_URLS = new String[] {
+            "https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/clash_config.yaml",
+            "https://raw.githubusercontent.com/lemonnova/free-clash-nodes/main/clash.yaml",
+            "https://raw.githubusercontent.com/passionsu-su/free-nodes/main/clash/cn.yaml",
+            "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/clash.yaml",
+            "https://raw.githubusercontent.com/Komeiji6/Clash-config/main/cmfa-merged-config.yaml"
+    };
+
+    /** The order before the first and third URLs were swapped, kept for stored lists. */
+    private static final String[] OLD_URLS = new String[] {
             "https://raw.githubusercontent.com/passionsu-su/free-nodes/main/clash/cn.yaml",
             "https://raw.githubusercontent.com/lemonnova/free-clash-nodes/main/clash.yaml",
             "https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/clash_config.yaml",
@@ -127,6 +136,11 @@ public final class Settings {
             result.addAll(Arrays.asList(DEFAULT_URLS));
             return result;
         }
+        if (stored.equals(join(OLD_URLS))) {
+            saveProfileUrls(context, Arrays.asList(DEFAULT_URLS));
+            result.addAll(Arrays.asList(DEFAULT_URLS));
+            return result;
+        }
         for (String line : stored.split("\n")) {
             String url = line.trim();
             if (!url.isEmpty() && !result.contains(url)) {
@@ -134,6 +148,17 @@ public final class Settings {
             }
         }
         return result;
+    }
+
+    private static String join(String[] urls) {
+        StringBuilder out = new StringBuilder();
+        for (String url : urls) {
+            if (out.length() > 0) {
+                out.append('\n');
+            }
+            out.append(url);
+        }
+        return out.toString();
     }
 
     public static void saveProfileUrls(Context context, List<String> urls) {

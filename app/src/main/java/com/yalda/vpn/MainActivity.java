@@ -26,6 +26,11 @@ public class MainActivity extends Activity {
     private TextView detailText;
     private TextView profileInfo;
     private View statusDot;
+    private View updateCard;
+    private TextView updateText;
+    private TextView updateButton;
+    private Updater.Release update;
+    private boolean batteryAsked = false;
 
     private String state = YaldaVpnService.STATE_DISCONNECTED;
     private String appliedLang = "en";
@@ -60,6 +65,15 @@ public class MainActivity extends Activity {
         detailText = findViewById(R.id.detailText);
         profileInfo = findViewById(R.id.profileInfo);
         statusDot = findViewById(R.id.statusDot);
+        updateCard = findViewById(R.id.updateCard);
+        updateText = findViewById(R.id.updateText);
+        updateButton = findViewById(R.id.updateButton);
+        updateButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                onUpdateClicked();
+            }
+        });
 
         connectButton.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -81,6 +95,76 @@ public class MainActivity extends Activity {
         });
         refreshProfileInfo();
         ProfileUpdater.schedule(this);
+        showUpdate(Updater.known());
+        Updater.checkOnce(this, new Updater.Listener() {
+            @Override
+            public void onResult(Updater.Release release) {
+                showUpdate(release);
+            }
+        });
+    }
+
+    private void showUpdate(final Updater.Release release) {
+        update = release;
+        if (release == null) {
+            updateCard.setVisibility(View.GONE);
+            return;
+        }
+        updateText.setText(getString(R.string.update_available, release.version));
+        updateButton.setText(Updater.isDownloaded(this, release)
+                ? R.string.update_install
+                : R.string.update_download);
+        updateCard.setVisibility(View.VISIBLE);
+    }
+
+    private void onUpdateClicked() {
+        final Updater.Release release = update;
+        if (release == null) {
+            return;
+        }
+        if (Updater.isDownloaded(this, release)) {
+            Updater.install(this, new File(getCacheDir(), "YaldaVPN-update.apk"));
+            return;
+        }
+        updateButton.setEnabled(false);
+        updateButton.setText(R.string.update_downloading);
+        Updater.download(this, release, new Updater.Progress() {
+            @Override
+            public void onDone(boolean ok, File file) {
+                updateButton.setEnabled(true);
+                if (ok) {
+                    showUpdate(release);
+                    Updater.install(MainActivity.this, file);
+                } else {
+                    updateButton.setText(R.string.update_download);
+                    Toast.makeText(MainActivity.this, R.string.update_failed,
+                            Toast.LENGTH_LONG).show();
+                }
+            }
+        });
+    }
+
+    /** Android can stop the VPN to save power; send the user to the system screen once. */
+    private boolean askBatteryExemption() {
+        if (Battery.isExempt(this)) {
+            return true;
+        }
+        if (batteryAsked) {
+            return true;
+        }
+        batteryAsked = true;
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.battery_dialog_title)
+                .setMessage(R.string.battery_dialog_message)
+                .setPositiveButton(R.string.battery_action, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface dialog, int which) {
+                        Battery.openSettings(MainActivity.this);
+                    }
+                })
+                .setNegativeButton(R.string.battery_later, null)
+                .show();
+        return false;
     }
 
     private ArrayList<String> buildUrlList() {
@@ -88,6 +172,11 @@ public class MainActivity extends Activity {
     }
 
     private void onConnectClicked() {
+        if (!YaldaVpnService.STATE_CONNECTED.equals(state)
+                && !YaldaVpnService.STATE_CONNECTING.equals(state)
+                && !askBatteryExemption()) {
+            return;
+        }
         if (YaldaVpnService.STATE_CONNECTED.equals(state)
                 || YaldaVpnService.STATE_CONNECTING.equals(state)) {
             sendServiceAction(YaldaVpnService.ACTION_DISCONNECT);
@@ -232,9 +321,14 @@ public class MainActivity extends Activity {
             savedDetail = getString(R.string.detail_disconnected);
         } else if (YaldaVpnService.STATE_CONNECTED.equals(savedState)) {
             String ip = prefs.getString("last_ip", "");
-            savedDetail = ip == null || ip.isEmpty()
-                    ? getString(R.string.detail_connected)
-                    : getString(R.string.detail_connected_ip, ip);
+            String country = prefs.getString("last_country", "");
+            if (ip == null || ip.isEmpty()) {
+                savedDetail = getString(R.string.detail_connected);
+            } else if (country == null || country.isEmpty()) {
+                savedDetail = getString(R.string.detail_connected_ip, ip);
+            } else {
+                savedDetail = getString(R.string.detail_connected_ip_country, ip, country);
+            }
         } else if (YaldaVpnService.STATE_ERROR.equals(savedState)) {
             savedDetail = getString(R.string.error_connect);
         }

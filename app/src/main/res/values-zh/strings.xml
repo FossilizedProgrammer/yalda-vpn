@@ -80,4 +80,20 @@
     <string name="detail_reconnecting">连接断开，正在重新连接…</string>
     <string name="auto_reconnect">自动重连</string>
     <string name="auto_reconnect_hint">连接断开时自动重新连接。手动断开后不会重连。</string>
+
+    <string name="detail_connected_ip_country">已连接 · IP：%1$s · %2$s</string>
+    <string name="battery_title">电池</string>
+    <string name="battery_allow">让 VPN 在后台继续运行</string>
+    <string name="battery_ok">已对该应用关闭电池优化。</string>
+    <string name="battery_need">Android 可能为省电而停止 VPN。</string>
+    <string name="battery_action">打开电池设置</string>
+    <string name="battery_hint">让本应用不被优化，这样屏幕关闭时 Android 也会保持 VPN 运行。</string>
+    <string name="battery_dialog_title">保持 VPN 运行</string>
+    <string name="battery_dialog_message">Android 可能为省电而停止 VPN。请在下一个界面允许 Yalda VPN 不受电池优化限制。</string>
+    <string name="battery_later">稍后</string>
+    <string name="update_available">有可用版本 %1$s</string>
+    <string name="update_download">下载</string>
+    <string name="update_downloading">正在下载…</string>
+    <string name="update_install">安装</string>
+    <string name="update_failed">无法下载更新。</string>
 </resources>

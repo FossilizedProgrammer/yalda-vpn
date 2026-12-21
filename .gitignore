@@ -2,3 +2,4 @@ build/
 .gradle/
 native-jni/target/
 local.properties
+native-libs/

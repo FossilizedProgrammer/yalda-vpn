@@ -1,0 +1,87 @@
+name: Release
+
+# Tag a commit (git tag v1.2.0 && git push origin v1.2.0) and this builds the
+# core for both phone types, then publishes three APKs on the release.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android NDK
+        id: ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r27c
+          add-to-path: false
+
+      - name: Rust with both Android targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: armv7-linux-androideabi,aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Build libconcord.so for armv7 and arm64
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+          ANDROID_NDK_ROOT: ${{ steps.ndk.outputs.ndk-path }}
+        run: |
+          cargo ndk -t armv7-linux-androideabi -t arm64-v8a -p 24 \
+            -o native-libs build --release \
+            --manifest-path core/concord/Cargo.toml -p concord-android
+
+      - name: Build libcore_jni.so for armv7 and arm64
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+          ANDROID_NDK_ROOT: ${{ steps.ndk.outputs.ndk-path }}
+        run: |
+          for abi in armeabi-v7a arm64-v8a; do
+            if [ "$abi" = "armeabi-v7a" ]; then triple=armv7-linux-androideabi; else triple=aarch64-linux-android; fi
+            CONCORD_LIB_DIR="$PWD/native-libs/$abi" \
+              cargo ndk -t "$triple" -p 24 -o app/src/main/jniLibs build --release \
+              --manifest-path native-jni/Cargo.toml
+          done
+          find app/src/main/jniLibs -name '*.so' -print
+
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build the three APKs
+        run: gradle --no-daemon :app:assembleRelease
+
+      - name: Name the APKs after the version
+        run: |
+          version=$(grep -oP 'versionName "\K[0-9]+\.[0-9]+\.[0-9]+' app/build.gradle)
+          mkdir -p out
+          for abi in armeabi-v7a arm64-v8a universal; do
+            cp "app/build/outputs/apk/release/app-$abi-release.apk" "out/YaldaVPN-$version-$abi.apk"
+          done
+          ls -l out
+
+      - name: Publish the release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/*.apk
+          generate_release_notes: true
+          fail_on_unmatched_files: true

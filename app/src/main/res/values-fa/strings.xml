@@ -80,4 +80,20 @@
     <string name="detail_reconnecting">اتصال قطع شد. در حال اتصال مجدد…</string>
     <string name="auto_reconnect">اتصال مجدد خودکار</string>
     <string name="auto_reconnect_hint">اگر اتصال قطع شود، برنامه دوباره وصل می‌شود. بعد از اینکه خودتان قطع کنید، دیگر وصل نمی‌شود.</string>
+
+    <string name="detail_connected_ip_country">متصل · آی‌پی: %1$s · %2$s</string>
+    <string name="battery_title">باتری</string>
+    <string name="battery_allow">وی‌پی‌ان در پس‌زمینه بماند</string>
+    <string name="battery_ok">صرفه‌جویی باتری برای این برنامه خاموش است.</string>
+    <string name="battery_need">اندروید ممکن است برای صرفه‌جویی باتری وی‌پی‌ان را متوقف کند.</string>
+    <string name="battery_action">باز کردن تنظیمات باتری</string>
+    <string name="battery_hint">این برنامه را از بهینه‌سازی باتری بیرون بیاورید تا اندروید با خاموش بودن صفحه وی‌پی‌ان را نگه دارد.</string>
+    <string name="battery_dialog_title">وی‌پی‌ان روشن بماند</string>
+    <string name="battery_dialog_message">اندروید ممکن است برای صرفه‌جویی باتری وی‌پی‌ان را متوقف کند. در صفحه بعد اجازه دهید یلدا وی‌پی‌ان بدون بهینه‌سازی باتری اجرا شود.</string>
+    <string name="battery_later">بعداً</string>
+    <string name="update_available">نسخهٔ %1$s آماده است</string>
+    <string name="update_download">دانلود</string>
+    <string name="update_downloading">در حال دانلود…</string>
+    <string name="update_install">نصب</string>
+    <string name="update_failed">دانلود نسخهٔ جدید انجام نشد.</string>
 </resources>

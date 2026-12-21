@@ -489,13 +489,18 @@ public class YaldaVpnService extends VpnService {
     private void markConnected(boolean proxyMode) {
         connectedNow = true;
         healthFailures = 0;
-        String ip = IpLookup.fetch(proxyMode, Settings.httpPort(this));
+        IpLookup.Info info = IpLookup.fetch(proxyMode, Settings.httpPort(this));
         String detail;
-        if (ip != null && !ip.isEmpty()) {
-            prefs.edit().putString("last_ip", ip).apply();
-            detail = getString(R.string.detail_connected_ip, ip);
+        if (info != null && info.ip != null && !info.ip.isEmpty()) {
+            prefs.edit()
+                    .putString("last_ip", info.ip)
+                    .putString("last_country", info.country == null ? "" : info.country)
+                    .apply();
+            detail = info.country == null || info.country.isEmpty()
+                    ? getString(R.string.detail_connected_ip, info.ip)
+                    : getString(R.string.detail_connected_ip_country, info.ip, info.country);
         } else {
-            prefs.edit().remove("last_ip").apply();
+            prefs.edit().remove("last_ip").remove("last_country").apply();
             detail = getString(R.string.detail_connected);
         }
         updateState(STATE_CONNECTED, detail);

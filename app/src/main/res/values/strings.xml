@@ -80,4 +80,20 @@
     <string name="detail_reconnecting">Connection lost. Reconnecting…</string>
     <string name="auto_reconnect">Reconnect automatically</string>
     <string name="auto_reconnect_hint">If the connection drops, the app connects again. It does not reconnect after you tap Disconnect.</string>
+
+    <string name="detail_connected_ip_country">Connected · IP: %1$s · %2$s</string>
+    <string name="battery_title">Battery</string>
+    <string name="battery_allow">Keep the VPN running in the background</string>
+    <string name="battery_ok">Battery saving is off for this app.</string>
+    <string name="battery_need">Android may stop the VPN to save battery.</string>
+    <string name="battery_action">Open battery settings</string>
+    <string name="battery_hint">Set this app to not be optimised so Android keeps the VPN up while the screen is off.</string>
+    <string name="battery_dialog_title">Keep the VPN on</string>
+    <string name="battery_dialog_message">Android can stop the VPN to save battery. On the next screen, allow Yalda VPN to run without battery optimisation.</string>
+    <string name="battery_later">Later</string>
+    <string name="update_available">Version %1$s is available</string>
+    <string name="update_download">Download</string>
+    <string name="update_downloading">Downloading…</string>
+    <string name="update_install">Install</string>
+    <string name="update_failed">Could not download the update.</string>
 </resources>

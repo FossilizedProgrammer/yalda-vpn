@@ -12,10 +12,20 @@ Android VPN client named "Yalda VPN" (package `com.yalda.vpn`), built on the
 - DNS override that resolves through the selected proxy (fake-ip mode).
 - Internal YouTube / Facebook connectivity check (not shown in the UI) that validates the connection and triggers fallback to the next source.
 - Foreground service with notification and a warm Yalda-night UI with a split-flap Connect board that keeps one fixed width and clicks as the flaps turn.
+- After connecting, the app shows the public IP and its country.
+- Settings warns when Android may stop the VPN for battery saving, and opens the system screen to exempt the app.
+- The app checks GitHub releases for a newer version, downloads the APK that fits the phone and hands it to the installer.
+
+## Releases
+Every tag that starts with `v` builds the core and the app in GitHub Actions for `armeabi-v7a` and
+`arm64-v8a`, then publishes `YaldaVPN-<version>-armeabi-v7a.apk`, `YaldaVPN-<version>-arm64-v8a.apk` and
+`YaldaVPN-<version>-universal.apk` on the release. Release APKs are signed with `app/yalda-release.jks`, so a
+new version installs over the old one.
 
 ## Layout
 - `native-jni/`: Rust JNI glue (`libcore_jni.so`) exposing Concord's C ABI to Java.
-- `app/src/main/jniLibs/armeabi-v7a/`: prebuilt `libconcord.so` and `libcore_jni.so`.
+- `core/concord/`: the Concord source the Android library is built from in CI.
+- `app/src/main/jniLibs/armeabi-v7a/`: prebuilt `libconcord.so` and `libcore_jni.so` for local builds.
 - `app/src/main/java/com/yalda/vpn/`:
   - `CoreClient.java`: JSON-RPC client over the Concord session callback.
   - `YaldaVpnService.java`: VPN service, core lifecycle, node selection, DNS/profile preparation.
@@ -35,8 +45,7 @@ cargo build --release --target armv7-linux-androideabi -p concord-android
 ```
 
 Copy it to `app/src/main/jniLibs/armeabi-v7a/libconcord.so`. Build `native-jni` the same way and copy
-`libcore_jni.so` next to it. Other ABIs need the same steps; the current build packages `armeabi-v7a` only
-(`app/build.gradle`).
+`libcore_jni.so` next to it. The CI workflow does the same for `arm64-v8a` with `cargo ndk`.
 
 ## Building the app
 Requires Gradle 8.9+ and `ANDROID_HOME` set to an Android SDK with API 33+ platform and build tools:

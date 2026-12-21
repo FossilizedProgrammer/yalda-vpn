@@ -35,6 +35,7 @@ public class SettingsActivity extends Activity {
     private TextView lanAddress;
     private TextView socksValue;
     private TextView httpValue;
+    private TextView batteryState;
 
     @Override
     protected void attachBaseContext(Context base) {
@@ -70,6 +71,7 @@ public class SettingsActivity extends Activity {
         root.addView(buildModeCard());
         root.addView(buildReconnectCard());
         root.addView(buildKillSwitchCard());
+        root.addView(buildBatteryCard());
         root.addView(buildSplitCard());
         root.addView(buildShareCard());
         root.addView(buildPortsCard());
@@ -81,6 +83,7 @@ public class SettingsActivity extends Activity {
         super.onResume();
         refreshSplitCount();
         refreshLanAddress();
+        refreshBatteryState();
     }
 
     private View buildHeader(String title) {
@@ -233,6 +236,42 @@ public class SettingsActivity extends Activity {
                 }));
         card.addView(body(getString(R.string.kill_switch_hint)));
         return card;
+    }
+
+    private View buildBatteryCard() {
+        LinearLayout card = card(getString(R.string.battery_title));
+        batteryState = body("");
+        batteryState.setTextColor(getColor(R.color.accent));
+        card.addView(batteryState);
+        Button open = new Button(this);
+        open.setText(R.string.battery_action);
+        open.setTextColor(getColor(R.color.text_primary));
+        open.setTextSize(14f);
+        open.setAllCaps(false);
+        open.setBackgroundResource(R.drawable.btn_secondary);
+        open.setStateListAnimator(null);
+        open.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Battery.openSettings(SettingsActivity.this);
+            }
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(46));
+        lp.topMargin = dp(8);
+        card.addView(open, lp);
+        card.addView(body(getString(R.string.battery_hint)));
+        refreshBatteryState();
+        return card;
+    }
+
+    private void refreshBatteryState() {
+        if (batteryState == null) {
+            return;
+        }
+        boolean exempt = Battery.isExempt(this);
+        batteryState.setText(exempt ? R.string.battery_ok : R.string.battery_need);
+        batteryState.setTextColor(getColor(exempt ? R.color.accent : R.color.danger));
     }
 
     private View buildSplitCard() {
