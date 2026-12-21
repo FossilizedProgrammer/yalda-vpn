@@ -72,6 +72,7 @@ public class SettingsActivity extends Activity {
         root.addView(buildModeCard());
         root.addView(buildReconnectCard());
         root.addView(buildKillSwitchCard());
+        root.addView(buildSoundCard());
         root.addView(buildBatteryCard());
         root.addView(buildSplitCard());
         root.addView(buildShareCard());
@@ -238,6 +239,19 @@ public class SettingsActivity extends Activity {
                     }
                 }));
         card.addView(body(getString(R.string.kill_switch_hint)));
+        return card;
+    }
+
+    private View buildSoundCard() {
+        LinearLayout card = card("Sound");
+        card.addView(switchRow("Mute connect sound", Settings.muteConnectSound(this),
+                new java.util.function.Consumer<Boolean>() {
+                    @Override
+                    public void accept(Boolean value) {
+                        Settings.setMuteConnectSound(SettingsActivity.this, value);
+                    }
+                }));
+        card.addView(body("Silences the flap sound when you connect or disconnect."));
         return card;
     }
 

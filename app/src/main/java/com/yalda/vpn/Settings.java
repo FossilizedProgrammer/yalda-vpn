@@ -102,6 +102,14 @@ public final class Settings {
         prefs(context).edit().putStringSet("split_apps", new HashSet<String>(apps)).apply();
     }
 
+    public static boolean muteConnectSound(Context context) {
+        return prefs(context).getBoolean("mute_connect_sound", false);
+    }
+
+    public static void setMuteConnectSound(Context context, boolean value) {
+        prefs(context).edit().putBoolean("mute_connect_sound", value).apply();
+    }
+
     public static boolean shareLan(Context context) {
         return prefs(context).getBoolean("share_lan", false);
     }

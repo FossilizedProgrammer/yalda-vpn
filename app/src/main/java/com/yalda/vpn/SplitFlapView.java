@@ -365,6 +365,9 @@ public class SplitFlapView extends View {
     }
 
     private void playFlap() {
+        if (Settings.muteConnectSound(getContext())) {
+            return;
+        }
         if (soundPool == null || flapSounds.length == 0) {
             return;
         }
@@ -380,6 +383,9 @@ public class SplitFlapView extends View {
     }
 
     private void playLatch() {
+        if (Settings.muteConnectSound(getContext())) {
+            return;
+        }
         if (soundPool == null || latchSound == 0) {
             return;
         }
