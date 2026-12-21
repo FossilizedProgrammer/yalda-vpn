@@ -29,6 +29,7 @@ public class MainActivity extends Activity {
     private View updateCard;
     private TextView updateText;
     private TextView updateButton;
+    private TextView versionText;
     private Updater.Release update;
     private boolean batteryAsked = false;
 
@@ -68,6 +69,10 @@ public class MainActivity extends Activity {
         updateCard = findViewById(R.id.updateCard);
         updateText = findViewById(R.id.updateText);
         updateButton = findViewById(R.id.updateButton);
+        versionText = findViewById(R.id.versionText);
+        if (versionText != null) {
+            versionText.setText("v" + BuildConfig.VERSION_NAME);
+        }
         updateButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
