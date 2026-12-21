@@ -104,6 +104,7 @@
     <string name="update_failed">Could not download the update.</string>
 
     <string name="skip_node">Try another node</string>
+    <string name="skip_profile">Next profile</string>
     <string name="skip_node_hint">Skip the current node and connect through a different one.</string>
 
     <string name="about_title">About</string>

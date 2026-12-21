@@ -39,6 +39,7 @@ public class YaldaVpnService extends VpnService {
     public static final String ACTION_CONNECT = "com.yalda.vpn.action.CONNECT";
     public static final String ACTION_DISCONNECT = "com.yalda.vpn.action.DISCONNECT";
     public static final String ACTION_SKIP_NODE = "com.yalda.vpn.action.SKIP_NODE";
+    public static final String ACTION_SKIP_PROFILE = "com.yalda.vpn.action.SKIP_PROFILE";
     public static final String EXTRA_URL = "url";
     public static final String EXTRA_URLS = "urls";
     public static final String BROADCAST_STATE = "com.yalda.vpn.STATE";
@@ -249,6 +250,29 @@ public class YaldaVpnService extends VpnService {
             return START_NOT_STICKY;
         }
 
+        if (ACTION_SKIP_PROFILE.equals(action)) {
+            wantConnected = true;
+            if (prefs != null) {
+                prefs.edit().putBoolean("wanted", true).apply();
+            }
+            startForegroundCompat(getString(R.string.notification_connecting));
+            executor.execute(new Runnable() {
+                @Override
+                public void run() {
+                    if (prefs != null) {
+                        markBadProfile(prefs.getString("profile_url", ""));
+                    }
+                    cleanup(false);
+                    if (!wantConnected) {
+                        return;
+                    }
+                    updateState(STATE_CONNECTING, getString(R.string.detail_downloading));
+                    connect(new ArrayList<String>(Settings.profileUrls(YaldaVpnService.this)));
+                }
+            });
+            return START_NOT_STICKY;
+        }
+
         final String url = intent == null ? null : intent.getStringExtra(EXTRA_URL);
         ArrayList<String> urls = intent == null ? null : intent.getStringArrayListExtra(EXTRA_URLS);
         if (urls == null && url != null) {
@@ -287,12 +311,29 @@ public class YaldaVpnService extends VpnService {
         if (urls == null) {
             urls = new ArrayList<>();
         }
+        java.util.Set<String> bad = badProfiles();
+        ArrayList<String> usableUrls = new ArrayList<String>();
+        for (String u : urls) {
+            if (u == null || u.trim().isEmpty()) {
+                continue;
+            }
+            if (bad.contains(u.trim())) {
+                continue;
+            }
+            usableUrls.add(u);
+        }
+        if (usableUrls.isEmpty()) {
+            usableUrls = urls;
+        }
+        urls = usableUrls;
         long fetchedAt = prefs.getLong("fetched_at", 0L);
         boolean pending = prefs.getBoolean("update_pending", false);
         boolean hasProfile = profile.exists() && profile.length() > 32;
         String savedSha = prefs.getString("profile_sha", "");
+        String savedUrl = prefs.getString("profile_url", "");
         boolean fresh = hasProfile && fetchedAt > 0L && !savedSha.isEmpty()
-                && System.currentTimeMillis() - fetchedAt < PROFILE_MAX_AGE_MS;
+                && System.currentTimeMillis() - fetchedAt < PROFILE_MAX_AGE_MS
+                && !bad.contains(savedUrl);
         if (fresh && !pending) {
             AppLog.d(TAG, "profile is fresh; connecting without update");
             updateState(STATE_CONNECTING, getString(R.string.detail_applying));
@@ -820,6 +861,49 @@ public class YaldaVpnService extends VpnService {
         prefs.edit().putString("bad_nodes", sb.toString())
                 .putLong("bad_nodes_at", System.currentTimeMillis()).apply();
         AppLog.w(TAG, "marked slow/unusable node for skipping: " + node);
+    }
+
+    private java.util.Set<String> badProfiles() {
+        java.util.Set<String> result = new java.util.HashSet<String>();
+        if (prefs == null) {
+            return result;
+        }
+        long at = prefs.getLong("bad_profiles_at", 0L);
+        if (at > 0L && System.currentTimeMillis() - at > 24L * 60L * 60L * 1000L) {
+            prefs.edit().remove("bad_profiles").remove("bad_profiles_at").apply();
+            return result;
+        }
+        String stored = prefs.getString("bad_profiles", "");
+        if (stored != null && !stored.isEmpty()) {
+            for (String part : stored.split("\n")) {
+                String name = part.trim();
+                if (!name.isEmpty()) {
+                    result.add(name);
+                }
+            }
+        }
+        return result;
+    }
+
+    private void markBadProfile(String url) {
+        if (url == null || url.trim().isEmpty() || prefs == null) {
+            return;
+        }
+        url = url.trim();
+        java.util.Set<String> set = badProfiles();
+        if (!set.add(url)) {
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (String name : set) {
+            if (sb.length() > 0) {
+                sb.append('\n');
+            }
+            sb.append(name);
+        }
+        prefs.edit().putString("bad_profiles", sb.toString())
+                .putLong("bad_profiles_at", System.currentTimeMillis()).apply();
+        AppLog.w(TAG, "marked profile for skipping: " + url);
     }
 
     /** Finds the group the MATCH rule uses, tests its nodes through the core, and selects a working one. */

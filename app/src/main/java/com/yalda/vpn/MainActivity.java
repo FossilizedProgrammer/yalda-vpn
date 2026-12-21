@@ -23,6 +23,7 @@ public class MainActivity extends Activity {
     private SharedPreferences prefs;
     private SplitFlapView connectButton;
     private View skipNodeButton;
+    private View skipProfileButton;
     private TextView statusText;
     private TextView detailText;
     private TextView profileInfo;
@@ -64,6 +65,7 @@ public class MainActivity extends Activity {
 
         connectButton = findViewById(R.id.connectButton);
         skipNodeButton = findViewById(R.id.skipNodeButton);
+        skipProfileButton = findViewById(R.id.skipProfileButton);
         statusText = findViewById(R.id.statusText);
         detailText = findViewById(R.id.detailText);
         profileInfo = null;
@@ -93,6 +95,14 @@ public class MainActivity extends Activity {
                 @Override
                 public void onClick(View v) {
                     skipNode();
+                }
+            });
+        }
+        if (skipProfileButton != null) {
+            skipProfileButton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    skipProfile();
                 }
             });
         }
@@ -260,6 +270,14 @@ public class MainActivity extends Activity {
         applyState(YaldaVpnService.STATE_CONNECTING, getString(R.string.detail_finding_node));
     }
 
+    private void skipProfile() {
+        if (!YaldaVpnService.isRunning()) {
+            return;
+        }
+        sendServiceAction(YaldaVpnService.ACTION_SKIP_PROFILE);
+        applyState(YaldaVpnService.STATE_CONNECTING, getString(R.string.detail_downloading));
+    }
+
     private void refreshProfileInfo() {
         // Profile status is no longer shown on the home screen.
     }
@@ -274,12 +292,18 @@ public class MainActivity extends Activity {
         if (skipNodeButton != null) {
             skipNodeButton.setVisibility(View.GONE);
         }
+        if (skipProfileButton != null) {
+            skipProfileButton.setVisibility(View.GONE);
+        }
         if (YaldaVpnService.STATE_CONNECTED.equals(state)) {
             statusText.setText(R.string.status_connected);
             statusDot.setBackgroundResource(R.drawable.dot_on);
             setToggle("DISCONNECT", getString(R.string.disconnect));
             if (skipNodeButton != null) {
                 skipNodeButton.setVisibility(View.VISIBLE);
+            }
+            if (skipProfileButton != null) {
+                skipProfileButton.setVisibility(View.VISIBLE);
             }
         } else if (YaldaVpnService.STATE_CONNECTING.equals(state)) {
             statusText.setText(R.string.status_connecting);

@@ -104,6 +104,7 @@
     <string name="update_failed">دانلود نسخهٔ جدید انجام نشد.</string>
 
     <string name="skip_node">نود دیگر</string>
+    <string name="skip_profile">پروفایل بعدی</string>
     <string name="skip_node_hint">نود فعلی را رد کن و از نود دیگری وصل شو.</string>
 
     <string name="about_title">درباره</string>
