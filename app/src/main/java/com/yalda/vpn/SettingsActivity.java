@@ -243,15 +243,15 @@ public class SettingsActivity extends Activity {
     }
 
     private View buildSoundCard() {
-        LinearLayout card = card("Sound");
-        card.addView(switchRow("Mute connect sound", Settings.muteConnectSound(this),
+        LinearLayout card = card(getString(R.string.mute_connect_sound));
+        card.addView(switchRow(getString(R.string.mute_connect_sound), Settings.muteConnectSound(this),
                 new java.util.function.Consumer<Boolean>() {
                     @Override
                     public void accept(Boolean value) {
                         Settings.setMuteConnectSound(SettingsActivity.this, value);
                     }
                 }));
-        card.addView(body("Silences the flap sound when you connect or disconnect."));
+        card.addView(body(getString(R.string.mute_connect_sound_hint)));
         return card;
     }
 
@@ -562,9 +562,9 @@ public class SettingsActivity extends Activity {
     }
 
     private View buildLogsCard() {
-        LinearLayout card = card("Logs");
+        LinearLayout card = card(getString(R.string.logs_title));
         Button view = new Button(this);
-        view.setText("View log");
+        view.setText(R.string.view_log);
         view.setTextColor(getColor(R.color.text_primary));
         view.setTextSize(14f);
         view.setAllCaps(false);
@@ -581,7 +581,7 @@ public class SettingsActivity extends Activity {
         lp.topMargin = dp(8);
         card.addView(view, lp);
         Button clear = new Button(this);
-        clear.setText("Clear log");
+        clear.setText(R.string.clear_log);
         clear.setTextColor(getColor(R.color.text_primary));
         clear.setTextSize(14f);
         clear.setAllCaps(false);
@@ -591,7 +591,7 @@ public class SettingsActivity extends Activity {
             @Override
             public void onClick(View v) {
                 AppLog.clear();
-                Toast.makeText(SettingsActivity.this, "Log cleared", Toast.LENGTH_SHORT).show();
+                Toast.makeText(SettingsActivity.this, R.string.log_cleared, Toast.LENGTH_SHORT).show();
             }
         });
         LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(
@@ -611,7 +611,7 @@ public class SettingsActivity extends Activity {
         android.widget.ScrollView scroll = new android.widget.ScrollView(this);
         scroll.addView(text);
         new AlertDialog.Builder(this)
-                .setTitle("Log")
+                .setTitle(R.string.log_title)
                 .setView(scroll)
                 .setPositiveButton(android.R.string.ok, null)
                 .show();

@@ -79,6 +79,14 @@
     <string name="auto_reconnect">Reconnect automatically</string>
     <string name="auto_reconnect_hint">If the connection drops, the app connects again. It does not reconnect after you tap Disconnect.</string>
 
+    <string name="mute_connect_sound">Mute connect sound</string>
+    <string name="mute_connect_sound_hint">Silences the flap sound when you connect or disconnect.</string>
+    <string name="logs_title">Logs</string>
+    <string name="view_log">View log</string>
+    <string name="clear_log">Clear log</string>
+    <string name="log_cleared">Log cleared</string>
+    <string name="log_title">Log</string>
+
     <string name="detail_connected_ip_country">Connected · IP: %1$s · %2$s</string>
     <string name="battery_title">Battery</string>
     <string name="battery_allow">Keep the VPN running in the background</string>

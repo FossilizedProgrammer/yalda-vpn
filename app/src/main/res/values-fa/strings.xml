@@ -79,6 +79,14 @@
     <string name="auto_reconnect">اتصال مجدد خودکار</string>
     <string name="auto_reconnect_hint">اگر اتصال قطع شود، برنامه دوباره وصل می‌شود. بعد از اینکه خودتان قطع کنید، دیگر وصل نمی‌شود.</string>
 
+    <string name="mute_connect_sound">بی‌صدا کردن صدای اتصال</string>
+    <string name="mute_connect_sound_hint">صدای flap هنگام اتصال یا قطع شدن را خاموش می‌کند.</string>
+    <string name="logs_title">لاگ‌ها</string>
+    <string name="view_log">مشاهدهٔ لاگ</string>
+    <string name="clear_log">پاک کردن لاگ</string>
+    <string name="log_cleared">لاگ پاک شد</string>
+    <string name="log_title">لاگ</string>
+
     <string name="detail_connected_ip_country">متصل · آی‌پی: %1$s · %2$s</string>
     <string name="battery_title">باتری</string>
     <string name="battery_allow">وی‌پی‌ان در پس‌زمینه بماند</string>
