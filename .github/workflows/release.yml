@@ -46,7 +46,7 @@ jobs:
           ANDROID_NDK_ROOT: ${{ steps.ndk.outputs.ndk-path }}
         run: |
           cd core/concord
-          cargo ndk -t armv7-linux-androideabi -t arm64-v8a -p 24 \
+          cargo ndk -t armv7-linux-androideabi -t arm64-v8a --platform 24 \
             -o "$GITHUB_WORKSPACE/native-libs" build --release -p concord-android
 
       - name: Build libcore_jni.so for armv7 and arm64
@@ -58,7 +58,7 @@ jobs:
           for abi in armeabi-v7a arm64-v8a; do
             if [ "$abi" = "armeabi-v7a" ]; then triple=armv7-linux-androideabi; else triple=aarch64-linux-android; fi
             CONCORD_LIB_DIR="$GITHUB_WORKSPACE/native-libs/$abi" \
-              cargo ndk -t "$triple" -p 24 -o "$GITHUB_WORKSPACE/app/src/main/jniLibs" build --release
+              cargo ndk -t "$triple" --platform 24 -o "$GITHUB_WORKSPACE/app/src/main/jniLibs" build --release
           done
           find "$GITHUB_WORKSPACE/app/src/main/jniLibs" -name '*.so' -print
 
