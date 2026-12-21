@@ -5,6 +5,7 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.net.Uri;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -76,6 +77,7 @@ public class SettingsActivity extends Activity {
         root.addView(buildShareCard());
         root.addView(buildPortsCard());
         root.addView(buildUrlsCard());
+        root.addView(buildAboutCard());
     }
 
     @Override
@@ -542,6 +544,33 @@ public class SettingsActivity extends Activity {
         }
         urlInput.setText("");
         refreshUrls();
+    }
+
+    private View buildAboutCard() {
+        LinearLayout card = card(getString(R.string.about_title));
+        TextView url = body(getString(R.string.about_github));
+        url.setTextColor(getColor(R.color.accent));
+        card.addView(url);
+        Button open = new Button(this);
+        open.setText(R.string.about_open);
+        open.setTextColor(getColor(R.color.text_primary));
+        open.setTextSize(14f);
+        open.setAllCaps(false);
+        open.setBackgroundResource(R.drawable.btn_secondary);
+        open.setStateListAnimator(null);
+        open.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Intent intent = new Intent(Intent.ACTION_VIEW,
+                        Uri.parse(getString(R.string.about_github)));
+                startActivity(intent);
+            }
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(46));
+        lp.topMargin = dp(8);
+        card.addView(open, lp);
+        return card;
     }
 
     private int dp(int value) {

@@ -94,4 +94,8 @@
     <string name="update_downloading">در حال دانلود…</string>
     <string name="update_install">نصب</string>
     <string name="update_failed">دانلود نسخهٔ جدید انجام نشد.</string>
+
+    <string name="about_title">درباره</string>
+    <string name="about_github">https://github.com/FossilizedProgrammer/yalda-vpn</string>
+    <string name="about_open">باز کردن در مرورگر</string>
 </resources>

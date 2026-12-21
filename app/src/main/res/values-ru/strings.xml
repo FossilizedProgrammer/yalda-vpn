@@ -94,4 +94,8 @@
     <string name="update_downloading">Загрузка…</string>
     <string name="update_install">Установить</string>
     <string name="update_failed">Не удалось скачать обновление.</string>
+
+    <string name="about_title">О приложении</string>
+    <string name="about_github">https://github.com/FossilizedProgrammer/yalda-vpn</string>
+    <string name="about_open">Открыть в браузере</string>
 </resources>

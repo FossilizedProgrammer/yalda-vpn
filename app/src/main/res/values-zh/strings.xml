@@ -94,4 +94,8 @@
     <string name="update_downloading">正在下载…</string>
     <string name="update_install">安装</string>
     <string name="update_failed">无法下载更新。</string>
+
+    <string name="about_title">关于</string>
+    <string name="about_github">https://github.com/FossilizedProgrammer/yalda-vpn</string>
+    <string name="about_open">在浏览器中打开</string>
 </resources>

@@ -94,4 +94,8 @@
     <string name="update_downloading">Downloading…</string>
     <string name="update_install">Install</string>
     <string name="update_failed">Could not download the update.</string>
+
+    <string name="about_title">About</string>
+    <string name="about_github">https://github.com/FossilizedProgrammer/yalda-vpn</string>
+    <string name="about_open">Open in browser</string>
 </resources>
