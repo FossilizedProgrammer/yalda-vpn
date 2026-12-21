@@ -38,6 +38,7 @@ public class YaldaVpnService extends VpnService {
     private static final String TAG = "YaldaVpn";
     public static final String ACTION_CONNECT = "com.yalda.vpn.action.CONNECT";
     public static final String ACTION_DISCONNECT = "com.yalda.vpn.action.DISCONNECT";
+    public static final String ACTION_SKIP_NODE = "com.yalda.vpn.action.SKIP_NODE";
     public static final String EXTRA_URL = "url";
     public static final String EXTRA_URLS = "urls";
     public static final String BROADCAST_STATE = "com.yalda.vpn.STATE";
@@ -220,6 +221,29 @@ public class YaldaVpnService extends VpnService {
                 public void run() {
                     cleanup();
                     finishService();
+                }
+            });
+            return START_NOT_STICKY;
+        }
+
+        if (ACTION_SKIP_NODE.equals(action)) {
+            wantConnected = true;
+            if (prefs != null) {
+                prefs.edit().putBoolean("wanted", true).apply();
+            }
+            startForegroundCompat(getString(R.string.notification_connecting));
+            executor.execute(new Runnable() {
+                @Override
+                public void run() {
+                    if (prefs != null) {
+                        markBadNode(prefs.getString("last_node", ""));
+                    }
+                    cleanup(false);
+                    if (!wantConnected) {
+                        return;
+                    }
+                    updateState(STATE_CONNECTING, getString(R.string.detail_finding_node));
+                    connect(new ArrayList<String>(Settings.profileUrls(YaldaVpnService.this)));
                 }
             });
             return START_NOT_STICKY;
