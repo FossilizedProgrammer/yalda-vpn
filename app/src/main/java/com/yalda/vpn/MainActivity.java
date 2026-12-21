@@ -63,7 +63,7 @@ public class MainActivity extends Activity {
         connectButton = findViewById(R.id.connectButton);
         statusText = findViewById(R.id.statusText);
         detailText = findViewById(R.id.detailText);
-        profileInfo = findViewById(R.id.profileInfo);
+        profileInfo = null;
         statusDot = findViewById(R.id.statusDot);
         updateCard = findViewById(R.id.updateCard);
         updateText = findViewById(R.id.updateText);
@@ -238,16 +238,7 @@ public class MainActivity extends Activity {
     }
 
     private void refreshProfileInfo() {
-        File file = YamlFetcher.profileFile(this);
-        if (file.exists() && file.length() > 32) {
-            long fetchedAt = prefs.getLong("fetched_at", 0L);
-            long when = fetchedAt > 0 ? fetchedAt : file.lastModified();
-            String whenText = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
-                    .format(new Date(when));
-            profileInfo.setText(getString(R.string.detail_profile_ready, file.length() / 1024, whenText));
-        } else {
-            profileInfo.setText(R.string.detail_profile_missing);
-        }
+        // Profile status is no longer shown on the home screen.
     }
 
     private void applyState(String next, String detail) {
