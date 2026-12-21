@@ -45,22 +45,22 @@ jobs:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
           ANDROID_NDK_ROOT: ${{ steps.ndk.outputs.ndk-path }}
         run: |
+          cd core/concord
           cargo ndk -t armv7-linux-androideabi -t arm64-v8a -p 24 \
-            -o native-libs build --release \
-            --manifest-path core/concord/Cargo.toml -p concord-android
+            -o "$GITHUB_WORKSPACE/native-libs" build --release -p concord-android
 
       - name: Build libcore_jni.so for armv7 and arm64
         env:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
           ANDROID_NDK_ROOT: ${{ steps.ndk.outputs.ndk-path }}
         run: |
+          cd native-jni
           for abi in armeabi-v7a arm64-v8a; do
             if [ "$abi" = "armeabi-v7a" ]; then triple=armv7-linux-androideabi; else triple=aarch64-linux-android; fi
-            CONCORD_LIB_DIR="$PWD/native-libs/$abi" \
-              cargo ndk -t "$triple" -p 24 -o app/src/main/jniLibs build --release \
-              --manifest-path native-jni/Cargo.toml
+            CONCORD_LIB_DIR="$GITHUB_WORKSPACE/native-libs/$abi" \
+              cargo ndk -t "$triple" -p 24 -o "$GITHUB_WORKSPACE/app/src/main/jniLibs" build --release
           done
-          find app/src/main/jniLibs -name '*.so' -print
+          find "$GITHUB_WORKSPACE/app/src/main/jniLibs" -name '*.so' -print
 
       - name: Gradle
         uses: gradle/actions/setup-gradle@v4
