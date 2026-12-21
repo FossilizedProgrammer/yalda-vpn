@@ -1,7 +1,5 @@
 <resources>
     <string name="app_name">Yalda VPN</string>
-    <string name="tagline">一键开启私人网络</string>
-    <string name="friendly_note">节点是公开的，可能会变化。如果网站打不开，请重新连接以获取新配置。</string>
     <string name="status_disconnected">未连接</string>
     <string name="status_connecting">正在连接…</string>
     <string name="status_connected">已连接</string>

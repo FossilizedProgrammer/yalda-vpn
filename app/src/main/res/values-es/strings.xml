@@ -1,7 +1,5 @@
 <resources>
     <string name="app_name">Yalda VPN</string>
-    <string name="tagline">Internet privado con un toque</string>
-    <string name="friendly_note">Los nodos son públicos y pueden cambiar. Si un sitio no abre, conecta otra vez para obtener un perfil nuevo.</string>
     <string name="status_disconnected">Desconectado</string>
     <string name="status_connecting">Conectando…</string>
     <string name="status_connected">Conectado</string>

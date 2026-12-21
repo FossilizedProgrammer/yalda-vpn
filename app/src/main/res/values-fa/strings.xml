@@ -1,7 +1,5 @@
 <resources>
     <string name="app_name">یلدا وی‌پی‌ان</string>
-    <string name="tagline">اینترنت خصوصی، با یک لمس</string>
-    <string name="friendly_note">نودها عمومی هستند و ممکن است تغییر کنند. اگر سایتی باز نشد، دوباره متصل شوید تا پروفایل تازه گرفته شود.</string>
     <string name="status_disconnected">قطع</string>
     <string name="status_connecting">در حال اتصال…</string>
     <string name="status_connected">متصل</string>

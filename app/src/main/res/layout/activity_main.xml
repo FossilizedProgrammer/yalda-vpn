@@ -57,14 +57,6 @@
                         android:textColor="@color/text_primary"
                         android:textSize="26sp"
                         android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="@string/tagline"
-                        android:textColor="@color/text_muted"
-                        android:textSize="13sp" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -186,16 +178,6 @@
                 android:layout_marginTop="16dp"
                 android:gravity="center"
                 android:text="@string/detail_profile_missing"
-                android:textColor="@color/text_muted"
-                android:textSize="12sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:gravity="center"
-                android:lineSpacingExtra="3dp"
-                android:text="@string/friendly_note"
                 android:textColor="@color/text_muted"
                 android:textSize="12sp" />
         </LinearLayout>

@@ -3,6 +3,8 @@
 Android VPN client named "Yalda VPN" (package `com.yalda.vpn`), built on the
 [Concord](https://github.com/concord-net/concord) core. Languages: English (default), Persian, Russian, Spanish and Chinese, chosen in Settings.
 
+[فارسی](README.fa.md) · [Русский](README.ru.md) · [Español](README.es.md) · [中文](README.zh.md)
+
 ## Features
 - One-tap connect with automatic working-node selection. Before connecting, the app checks the profile age: a profile older than 6 hours is updated first, then the app connects.
 - Profile URL list managed in Settings (add / remove). The app tries each URL in order; if one fails, it tries the next.
@@ -37,21 +39,29 @@ new version installs over the old one.
 - `app/src/main/assets/geo/`: bundled geodata copied to the app files dir on first connect.
 - `app/src/main/assets/default_profile.yaml`: fallback profile.
 
-## Building the native libraries
-Build `libconcord.so` from the Concord repository for Android (`bins/android`) with the Android NDK:
+## Building the release APKs
+One script builds the core, the JNI glue and the three APKs:
 
 ```
-cargo build --release --target armv7-linux-androideabi -p concord-android
+scripts/build-release-apks.sh
 ```
 
-Copy it to `app/src/main/jniLibs/armeabi-v7a/libconcord.so`. Build `native-jni` the same way and copy
-`libcore_jni.so` next to it. The CI workflow does the same for `arm64-v8a` with `cargo ndk`.
+It needs `cargo` with `cargo-ndk` (`cargo install cargo-ndk`), the Android NDK, `ANDROID_HOME` and
+Gradle 8.9+ in `PATH` (or `GRADLE` pointing at it). Output: `out/YaldaVPN-<version>-<abi>.apk`.
 
-## Building the app
-Requires Gradle 8.9+ and `ANDROID_HOME` set to an Android SDK with API 33+ platform and build tools:
+## Building the debug app
+Requires Gradle 8.9+ and `ANDROID_HOME` set to an Android SDK with API 35 platform and build tools:
 
 ```
-ANDROID_HOME=~/android-sdk ./gradlew assembleDebug
+ANDROID_HOME=~/android-sdk gradle assembleDebug
 ```
 
 APK output: `app/build/outputs/apk/debug/app-debug.apk`.
+
+## Building the native libraries by hand
+Build `libconcord.so` for Android with the NDK, then build `native-jni` against it:
+
+```
+cd core/concord && cargo ndk -t armv7-linux-androideabi --platform 24 -o ../../native-libs build --release -p concord-android
+cd native-jni && CONCORD_LIB_DIR=$PWD/../native-libs/armeabi-v7a cargo ndk -t armv7-linux-androideabi --platform 24 -o ../app/src/main/jniLibs build --release
+```

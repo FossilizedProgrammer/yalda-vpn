@@ -1,7 +1,5 @@
 <resources>
     <string name="app_name">Yalda VPN</string>
-    <string name="tagline">Частный интернет в одно касание</string>
-    <string name="friendly_note">Узлы публичные и могут меняться. Если сайт не открывается, подключитесь снова, чтобы получить свежий профиль.</string>
     <string name="status_disconnected">Отключено</string>
     <string name="status_connecting">Подключение…</string>
     <string name="status_connected">Подключено</string>

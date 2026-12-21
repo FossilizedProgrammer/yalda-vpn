@@ -3,3 +3,4 @@ build/
 native-jni/target/
 local.properties
 native-libs/
+out/

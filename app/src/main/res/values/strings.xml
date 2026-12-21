@@ -1,7 +1,5 @@
 <resources>
     <string name="app_name">Yalda VPN</string>
-    <string name="tagline">Private internet, one tap away</string>
-    <string name="friendly_note">Nodes are public and may change. If a site does not open, connect again to fetch a fresh profile.</string>
     <string name="status_disconnected">Disconnected</string>
     <string name="status_connecting">Connecting…</string>
     <string name="status_connected">Connected</string>
