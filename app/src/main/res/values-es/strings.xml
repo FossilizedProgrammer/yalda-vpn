@@ -60,9 +60,14 @@
     <string name="port_save">Guardar</string>
     <string name="next_connect">Se aplica en la próxima conexión.</string>
     <string name="urls_title">URL de perfiles</string>
-    <string name="urls_hint">La app prueba cada URL en orden. Si el perfil es antiguo, se actualiza antes de conectar.</string>
+    <string name="urls_hint">La app prueba cada fuente en orden. Añade URL o archivos YAML locales. Si el perfil es antiguo, se actualiza antes de conectar.</string>
     <string name="add_url">Añadir</string>
     <string name="url_hint">URL del perfil</string>
+    <string name="add_file">Añadir archivo</string>
+    <string name="reset_default">Restablecer valores predeterminados</string>
+    <string name="file_pick_failed">No se pudo abrir el selector de archivos.</string>
+    <string name="file_invalid">Este archivo no es un perfil de Clash.</string>
+    <string name="file_added">Perfil local añadido: %1$s</string>
     <string name="remove">Quitar</string>
     <string name="urls_empty">No hay URL de perfiles. Añade una.</string>
 

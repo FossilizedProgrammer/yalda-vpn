@@ -24,6 +24,33 @@ Every tag that starts with `v` builds the core and the app in GitHub Actions for
 `YaldaVPN-<version>-universal.apk` on the release. Release APKs are signed with `app/yalda-release.jks`, so a
 new version installs over the old one.
 
+## Desktop app (Linux and Windows)
+
+The desktop version is a native window that runs the Concord core inside one standalone executable. It works as a
+local SOCKS5/HTTP proxy, or with VPN mode on it opens a TUN device in the same process and routes all traffic through
+the selected node. VPN mode needs root on Linux or Administrator on Windows; proxy-only mode needs neither. It keeps
+the phone app's flow: profile URLs and 6-hour profile refresh, geodata, DNS through the chosen proxy, automatic
+working-node selection, public IP display, five languages, skip node / skip profile, logs and settings.
+
+Build the single executable with Rust 1.97+:
+
+```
+scripts/build-desktop.sh
+```
+
+On Windows (PowerShell):
+
+```
+scripts\build-desktop.ps1
+```
+
+Output: `out/YaldaVPN-<version>-desktop-linux-<arch>` or `out/YaldaVPN-<version>-desktop-windows-<arch>.exe`.
+The binary embeds the core, geodata, background image and UI icons, so copy that one file to use it. The app stores
+its settings and profile in `~/.config/yalda` (`%USERPROFILE%\.config\yalda` on Windows). Linux needs the usual
+desktop graphics libraries (X11 or Wayland and OpenGL), which every desktop already has. Run it with
+`scripts/run-desktop.sh` / `scripts/run-desktop.ps1`.
+
+
 ## Layout
 - `native-jni/`: Rust JNI glue (`libcore_jni.so`) exposing Concord's C ABI to Java.
 - `core/concord/`: the Concord source the Android library is built from in CI.

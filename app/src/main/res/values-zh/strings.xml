@@ -60,9 +60,14 @@
     <string name="port_save">保存</string>
     <string name="next_connect">下次连接时生效。</string>
     <string name="urls_title">配置地址</string>
-    <string name="urls_hint">应用会按顺序尝试每个地址。如果配置过期，会在连接前更新。</string>
+    <string name="urls_hint">应用会按顺序尝试每个来源。可添加配置地址或本地 YAML 文件。如果配置过期，会在连接前更新。</string>
     <string name="add_url">添加</string>
     <string name="url_hint">配置地址</string>
+    <string name="add_file">添加文件</string>
+    <string name="reset_default">恢复默认</string>
+    <string name="file_pick_failed">无法打开文件选择器。</string>
+    <string name="file_invalid">该文件不是 Clash 配置。</string>
+    <string name="file_added">已添加本地配置：%1$s</string>
     <string name="remove">删除</string>
     <string name="urls_empty">没有配置地址，请添加一个。</string>
 

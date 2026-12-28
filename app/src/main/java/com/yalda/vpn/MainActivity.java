@@ -193,7 +193,7 @@ public class MainActivity extends Activity {
     }
 
     private ArrayList<String> buildUrlList() {
-        return Settings.profileUrls(this);
+        return Settings.enabledProfileUrls(this);
     }
 
     private void onConnectClicked() {

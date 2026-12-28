@@ -17,6 +17,7 @@ import java.util.Set;
 /** Stored user choices. Default language is English, default mode is VPN. */
 public final class Settings {
     private static final String PREFS = "yalda_state";
+    private static final String DISABLED_URLS_KEY = "disabled_profile_urls";
 
     public static final String[] DEFAULT_URLS = new String[] {
             "https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/clash_config.yaml",
@@ -137,6 +138,7 @@ public final class Settings {
         return value < MIN_PORT || value > MAX_PORT ? fallback : value;
     }
 
+    /** All profile URLs, including the ones the user unchecked. */
     public static ArrayList<String> profileUrls(Context context) {
         String stored = prefs(context).getString("profile_urls", null);
         ArrayList<String> result = new ArrayList<String>();
@@ -158,6 +160,44 @@ public final class Settings {
         return result;
     }
 
+    /** Profile URLs the user did not uncheck; only these are used to find nodes. */
+    public static ArrayList<String> enabledProfileUrls(Context context) {
+        ArrayList<String> result = new ArrayList<String>();
+        Set<String> disabled = disabledProfileUrls(context);
+        for (String url : allProfileUrls(context)) {
+            if (!disabled.contains(url)) {
+                result.add(url);
+            }
+        }
+        return result;
+    }
+
+    private static Set<String> disabledProfileUrls(Context context) {
+        Set<String> stored = prefs(context).getStringSet(DISABLED_URLS_KEY, null);
+        if (stored == null) {
+            return new HashSet<String>();
+        }
+        return new HashSet<String>(stored);
+    }
+
+    /** A URL is enabled unless the user unchecked it. */
+    public static boolean isProfileUrlEnabled(Context context, String url) {
+        return !disabledProfileUrls(context).contains(url);
+    }
+
+    public static void setProfileUrlEnabled(Context context, String url, boolean enabled) {
+        if (url == null) {
+            return;
+        }
+        Set<String> disabled = disabledProfileUrls(context);
+        if (enabled) {
+            disabled.remove(url);
+        } else {
+            disabled.add(url);
+        }
+        prefs(context).edit().putStringSet(DISABLED_URLS_KEY, disabled).apply();
+    }
+
     private static String join(String[] urls) {
         StringBuilder out = new StringBuilder();
         for (String url : urls) {
@@ -171,6 +211,7 @@ public final class Settings {
 
     public static void saveProfileUrls(Context context, List<String> urls) {
         StringBuilder out = new StringBuilder();
+        Set<String> kept = new HashSet<String>();
         for (String url : urls) {
             String clean = url == null ? "" : url.trim();
             if (clean.isEmpty()) {
@@ -180,8 +221,19 @@ public final class Settings {
                 out.append('\n');
             }
             out.append(clean);
+            kept.add(clean);
         }
-        prefs(context).edit().putString("profile_urls", out.toString()).apply();
+        Set<String> disabled = disabledProfileUrls(context);
+        disabled.retainAll(kept);
+        prefs(context).edit()
+                .putString("profile_urls", out.toString())
+                .putStringSet(DISABLED_URLS_KEY, disabled)
+                .apply();
+    }
+
+    public static void resetProfileUrls(Context context) {
+        prefs(context).edit().remove(DISABLED_URLS_KEY).apply();
+        saveProfileUrls(context, Arrays.asList(DEFAULT_URLS));
     }
 
     /** IPv4 address of the active network on this phone, or null when there is none. */

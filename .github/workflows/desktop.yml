@@ -1,0 +1,74 @@
+name: Desktop
+
+# Builds the standalone desktop binaries for Linux and Windows, on a tag or by hand.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            key: linux-x86_64
+          - os: windows-latest
+            key: windows-x86_64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Linux build packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build pkg-config \
+            libx11-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev libfontconfig1-dev \
+            libasound2-dev
+
+      - name: Windows NASM
+        if: runner.os == 'Windows'
+        uses: ilammy/setup-nasm@v1
+
+      - name: Build the desktop binary
+        shell: bash
+        run: |
+          cd core/concord
+          cargo build --release -p yalda-desktop
+
+      - name: Name the output
+        shell: bash
+        run: |
+          version=$(tr -d '[:space:]' < version.txt)
+          mkdir -p out
+          if [ "${{ runner.os }}" = "Linux" ]; then
+            cp core/concord/target/release/yalda-vpn-desktop "out/YaldaVPN-$version-desktop-${{ matrix.key }}"
+          else
+            cp core/concord/target/release/yalda-vpn-desktop.exe "out/YaldaVPN-$version-desktop-${{ matrix.key }}.exe"
+          fi
+          ls -lh out
+
+      - name: Upload the desktop binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.key }}
+          path: out/*
+
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/*
+          generate_release_notes: true

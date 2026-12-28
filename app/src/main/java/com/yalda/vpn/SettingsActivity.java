@@ -14,6 +14,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -24,11 +25,14 @@ import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
 /** Language, connection mode, split tunneling, LAN sharing, ports and profile URLs. */
 public class SettingsActivity extends Activity {
+    private static final int REQUEST_PICK_PROFILE = 4201;
+
     private LinearLayout root;
     private LinearLayout urlList;
     private EditText urlInput;
@@ -499,8 +503,157 @@ public class SettingsActivity extends Activity {
         });
         addRow.addView(add, addLp);
         card.addView(addRow, addRowLp);
+        Button addFile = new Button(this);
+        addFile.setText(R.string.add_file);
+        addFile.setTextColor(getColor(R.color.text_primary));
+        addFile.setTextSize(14f);
+        addFile.setAllCaps(false);
+        addFile.setBackgroundResource(R.drawable.btn_secondary);
+        addFile.setStateListAnimator(null);
+        addFile.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                pickProfileFile();
+            }
+        });
+        LinearLayout.LayoutParams fileLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(46));
+        fileLp.topMargin = dp(8);
+        card.addView(addFile, fileLp);
+        Button resetUrls = new Button(this);
+        resetUrls.setText(R.string.reset_default);
+        resetUrls.setTextColor(getColor(R.color.text_primary));
+        resetUrls.setTextSize(14f);
+        resetUrls.setAllCaps(false);
+        resetUrls.setBackgroundResource(R.drawable.btn_secondary);
+        resetUrls.setStateListAnimator(null);
+        LinearLayout.LayoutParams resetLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(46));
+        resetLp.topMargin = dp(8);
+        resetUrls.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Settings.resetProfileUrls(SettingsActivity.this);
+                refreshUrls();
+            }
+        });
+        card.addView(resetUrls, resetLp);
         refreshUrls();
         return card;
+    }
+
+    /** Opens the system file picker for a local YAML or JSON profile. */
+    private void pickProfileFile() {
+        try {
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("*/*");
+            intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {
+                    "application/yaml", "application/x-yaml", "text/yaml", "text/x-yaml",
+                    "application/json", "text/plain", "application/octet-stream"
+            });
+            startActivityForResult(intent, REQUEST_PICK_PROFILE);
+        } catch (Exception e) {
+            Toast.makeText(this, R.string.file_pick_failed, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_PICK_PROFILE || resultCode != RESULT_OK || data == null) {
+            return;
+        }
+        final Uri uri = data.getData();
+        if (uri == null) {
+            return;
+        }
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    final File saved = saveLocalProfile(uri);
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            List<String> urls = new ArrayList<String>(Settings.profileUrls(SettingsActivity.this));
+                            String source = "file://" + saved.getAbsolutePath();
+                            if (!urls.contains(source)) {
+                                urls.add(source);
+                                Settings.saveProfileUrls(SettingsActivity.this, urls);
+                            }
+                            refreshUrls();
+                            Toast.makeText(SettingsActivity.this,
+                                    getString(R.string.file_added, saved.getName()),
+                                    Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                } catch (final Exception e) {
+                    AppLog.w("YaldaVpn", "local profile import failed: " + e);
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            Toast.makeText(SettingsActivity.this, R.string.file_invalid,
+                                    Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                }
+            }
+        }, "yalda-profile-file").start();
+    }
+
+    /** Copies the picked file into app storage and checks that it is a Clash profile. */
+    private File saveLocalProfile(Uri uri) throws Exception {
+        if (uri.getScheme() != null && "file".equals(uri.getScheme()) && uri.getPath() != null) {
+            File direct = new File(uri.getPath());
+            if (direct.isFile()) {
+                return direct;
+            }
+        }
+        java.io.InputStream input = getContentResolver().openInputStream(uri);
+        if (input == null) {
+            throw new IllegalStateException("Cannot open file");
+        }
+        java.io.ByteArrayOutputStream buffer = new java.io.ByteArrayOutputStream();
+        try {
+            byte[] chunk = new byte[8192];
+            int n;
+            int total = 0;
+            while ((n = input.read(chunk)) != -1) {
+                total += n;
+                if (total > 6 * 1024 * 1024) {
+                    throw new IllegalStateException("Profile is too large");
+                }
+                buffer.write(chunk, 0, n);
+            }
+        } finally {
+            input.close();
+        }
+        byte[] bytes = buffer.toByteArray();
+        String text = new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
+        String lower = text.toLowerCase();
+        if (bytes.length < 32) {
+            throw new IllegalStateException("Profile is empty");
+        }
+        if (lower.contains("<html") || lower.contains("<!doctype html")) {
+            throw new IllegalStateException("Not a profile");
+        }
+        if (!text.contains("proxies") && !text.contains("proxy-providers")) {
+            throw new IllegalStateException("Not a Clash profile");
+        }
+        File dir = new File(getFilesDir(), "local_profiles");
+        if (!dir.exists()) {
+            dir.mkdirs();
+        }
+        File target = new File(dir, "profile-" + System.currentTimeMillis() + ".yaml");
+        java.io.FileOutputStream out = new java.io.FileOutputStream(target);
+        try {
+            out.write(bytes);
+            out.flush();
+        } finally {
+            out.close();
+        }
+        return target;
     }
 
     private void refreshUrls() {
@@ -516,6 +669,16 @@ public class SettingsActivity extends Activity {
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(0, dp(8), 0, dp(8));
+            CheckBox checkBox = new CheckBox(this);
+            checkBox.setChecked(Settings.isProfileUrlEnabled(this, url));
+            checkBox.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+                @Override
+                public void onCheckedChanged(android.widget.CompoundButton buttonView, boolean isChecked) {
+                    Settings.setProfileUrlEnabled(SettingsActivity.this, url, isChecked);
+                }
+            });
+            row.addView(checkBox, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
             TextView text = new TextView(this);
             text.setText(url);
             text.setTextSize(12f);

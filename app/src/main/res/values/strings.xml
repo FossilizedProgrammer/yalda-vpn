@@ -60,9 +60,14 @@
     <string name="port_save">Save</string>
     <string name="next_connect">Applies on the next connect.</string>
     <string name="urls_title">Profile URLs</string>
-    <string name="urls_hint">The app tries each URL in order. If the profile is old, it updates before connecting.</string>
+    <string name="urls_hint">The app tries each source in order. Add profile URLs or local YAML files. If the profile is old, it updates before connecting.</string>
     <string name="add_url">Add</string>
     <string name="url_hint">Profile URL</string>
+    <string name="add_file">Add file</string>
+    <string name="reset_default">Reset to default</string>
+    <string name="file_pick_failed">Could not open the file picker.</string>
+    <string name="file_invalid">This file is not a Clash profile.</string>
+    <string name="file_added">Local profile added: %1$s</string>
     <string name="remove">Remove</string>
     <string name="urls_empty">No profile URLs. Add one.</string>
 

@@ -56,7 +56,7 @@ public final class ProfileUpdater {
         if (savedSha == null || savedSha.isEmpty() || !profile.exists()) {
             return false;
         }
-        ArrayList<String> urls = Settings.profileUrls(context);
+        ArrayList<String> urls = Settings.enabledProfileUrls(context);
         for (String rawUrl : urls) {
             String url = rawUrl == null ? "" : rawUrl.trim();
             if (url.isEmpty()) {

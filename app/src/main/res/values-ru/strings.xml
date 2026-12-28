@@ -60,9 +60,14 @@
     <string name="port_save">Сохранить</string>
     <string name="next_connect">Применится при следующем подключении.</string>
     <string name="urls_title">Адреса профилей</string>
-    <string name="urls_hint">Приложение пробует адреса по порядку. Если профиль устарел, он обновится перед подключением.</string>
+    <string name="urls_hint">Приложение пробует источники по порядку. Добавьте адреса или локальные файлы YAML. Если профиль устарел, он обновится перед подключением.</string>
     <string name="add_url">Добавить</string>
     <string name="url_hint">Адрес профиля</string>
+    <string name="add_file">Добавить файл</string>
+    <string name="reset_default">Сбросить к умолчанию</string>
+    <string name="file_pick_failed">Не удалось открыть выбор файла.</string>
+    <string name="file_invalid">Этот файл не является профилем Clash.</string>
+    <string name="file_added">Локальный профиль добавлен: %1$s</string>
     <string name="remove">Удалить</string>
     <string name="urls_empty">Нет адресов профилей. Добавьте один.</string>
 

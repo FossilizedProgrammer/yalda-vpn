@@ -33,6 +33,7 @@ members = [
     "crates/embed",
     "crates/test-support",
     "bins/desktop",
+    "bins/desktop-ui",
     "bins/android",
     "bins/ios",
     "bins/ohos",
@@ -352,3 +353,4 @@ mio = { path = "vendor/mio" }
 tokio = { path = "vendor/tokio" }
 
 rustls = { path = "vendor/rustls" }
+gpu-allocator = { path = "../../patches/gpu-allocator" }

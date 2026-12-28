@@ -202,7 +202,7 @@ public class YaldaVpnService extends VpnService {
                 }
                 startForegroundCompat(getString(R.string.notification_connecting));
                 updateState(STATE_CONNECTING, getString(R.string.detail_reconnecting));
-                connect(new ArrayList<>(Settings.profileUrls(YaldaVpnService.this)));
+                connect(new ArrayList<>(Settings.enabledProfileUrls(YaldaVpnService.this)));
             }
         });
     }
@@ -244,7 +244,7 @@ public class YaldaVpnService extends VpnService {
                         return;
                     }
                     updateState(STATE_CONNECTING, getString(R.string.detail_finding_node));
-                    connect(new ArrayList<String>(Settings.profileUrls(YaldaVpnService.this)));
+                    connect(new ArrayList<String>(Settings.enabledProfileUrls(YaldaVpnService.this)));
                 }
             });
             return START_NOT_STICKY;
@@ -267,7 +267,7 @@ public class YaldaVpnService extends VpnService {
                         return;
                     }
                     updateState(STATE_CONNECTING, getString(R.string.detail_downloading));
-                    connect(new ArrayList<String>(Settings.profileUrls(YaldaVpnService.this)));
+                    connect(new ArrayList<String>(Settings.enabledProfileUrls(YaldaVpnService.this)));
                 }
             });
             return START_NOT_STICKY;
@@ -331,7 +331,9 @@ public class YaldaVpnService extends VpnService {
         boolean hasProfile = profile.exists() && profile.length() > 32;
         String savedSha = prefs.getString("profile_sha", "");
         String savedUrl = prefs.getString("profile_url", "");
+        // A local YAML file is re-read on every connect so its latest content is used.
         boolean fresh = hasProfile && fetchedAt > 0L && !savedSha.isEmpty()
+                && !YamlFetcher.isLocalSource(savedUrl)
                 && System.currentTimeMillis() - fetchedAt < PROFILE_MAX_AGE_MS
                 && !bad.contains(savedUrl);
         if (fresh && !pending) {
@@ -1020,21 +1022,31 @@ public class YaldaVpnService extends VpnService {
                     }));
                 }
                 pool.shutdown();
-                int bestIndex = -1;
-                int bestDelay = Integer.MAX_VALUE;
+                // Try every node that answered pings, fastest first. A good ping
+                // alone is not enough: each node must also pass the speed and
+                // site check before it is selected.
+                java.util.List<int[]> answered = new java.util.ArrayList<int[]>();
                 for (int i = 0; i < batch.size(); i++) {
                     try {
                         int value = futures.get(i).get(12, java.util.concurrent.TimeUnit.SECONDS);
-                        if (value > 0 && value < bestDelay) {
-                            bestDelay = value;
-                            bestIndex = i;
+                        if (value > 0) {
+                            answered.add(new int[] { i, value });
                         }
                     } catch (Exception ignored) {
                     }
                 }
-                if (bestIndex >= 0) {
-                    Candidate chosen = batch.get(bestIndex);
-                    AppLog.d(TAG, "delay test chose " + chosen.name + " (" + bestDelay + " ms)");
+                Collections.sort(answered, new java.util.Comparator<int[]>() {
+                    @Override
+                    public int compare(int[] a, int[] b) {
+                        return Integer.compare(a[1], b[1]);
+                    }
+                });
+                for (int[] entry : answered) {
+                    if (!wantConnected) {
+                        return null;
+                    }
+                    Candidate chosen = batch.get(entry[0]);
+                    AppLog.d(TAG, "delay test chose " + chosen.name + " (" + entry[1] + " ms)");
                     if (testAndSelect(core, chosen, candidates.size())) {
                         return chosen.name;
                     }
@@ -1132,6 +1144,19 @@ public class YaldaVpnService extends VpnService {
             if (!wantConnected) {
                 return false;
             }
+            // A good ping is not enough: the node must download real data and
+            // open YouTube and Facebook, otherwise it is skipped.
+            NodeCheck.Result check = NodeCheck.test(Settings.httpPort(this));
+            if (!wantConnected) {
+                return false;
+            }
+            if (!check.usable()) {
+                AppLog.w(TAG, "node " + candidate.name + " is not usable: "
+                        + check.describe() + "; skipping it");
+                markBadNode(candidate.name);
+                return false;
+            }
+            AppLog.d(TAG, "node " + candidate.name + " is usable: " + check.describe());
             if (prefs != null) {
                 prefs.edit().putString("last_node", candidate.name).apply();
             }

@@ -4,3 +4,6 @@ native-jni/target/
 local.properties
 native-libs/
 out/
+.freebuff/
+app/src/main/jniLibs/
+*.so
