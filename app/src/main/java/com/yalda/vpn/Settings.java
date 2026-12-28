@@ -164,7 +164,7 @@ public final class Settings {
     public static ArrayList<String> enabledProfileUrls(Context context) {
         ArrayList<String> result = new ArrayList<String>();
         Set<String> disabled = disabledProfileUrls(context);
-        for (String url : allProfileUrls(context)) {
+        for (String url : profileUrls(context)) {
             if (!disabled.contains(url)) {
                 result.add(url);
             }

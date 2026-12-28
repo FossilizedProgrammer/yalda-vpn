@@ -14,7 +14,8 @@ fn main() {
     let rc_path = format!("{}/icon.rc", out_dir);
     let res_path = format!("{}/icon.o", out_dir);
 
-    std::fs::write(&rc_path, format!("1 ICON \"{}\"\n", ico_path))
+    let ico_path_rc = ico_path.replace('\\', "\\\\");
+    std::fs::write(&rc_path, format!("1 ICON \"{}\"\n", ico_path_rc))
         .expect("write icon.rc");
 
     // Prefer the cross toolchain name; fall back to a plain windres on PATH.
