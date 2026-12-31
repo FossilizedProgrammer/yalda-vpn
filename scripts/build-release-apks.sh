@@ -50,6 +50,10 @@ echo "==> JNI glue for both ABIs"
 echo "==> Bundle libconcord.so alongside the JNI glue"
 for abi in armeabi-v7a arm64-v8a; do
   cp "$root/native-libs/$abi/libconcord.so" "$root/app/src/main/jniLibs/$abi/libconcord.so"
+  if [ "$abi" = "armeabi-v7a" ]; then triple=arm-linux-androideabi; else triple=aarch64-linux-android; fi
+  libcxx=$(find "$ndk" -path "*$triple*" -name "libc++_shared.so" | head -1)
+  echo "    libc++_shared.so for $abi: $libcxx"
+  cp "$libcxx" "$root/app/src/main/jniLibs/$abi/libc++_shared.so"
 done
 
 echo "==> Release APKs"
