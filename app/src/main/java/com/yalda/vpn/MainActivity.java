@@ -31,6 +31,7 @@ public class MainActivity extends Activity {
     private View updateCard;
     private TextView updateText;
     private TextView updateButton;
+    private android.widget.ProgressBar updateProgress;
     private TextView versionText;
     private Updater.Release update;
     private boolean batteryAsked = false;
@@ -73,6 +74,7 @@ public class MainActivity extends Activity {
         updateCard = findViewById(R.id.updateCard);
         updateText = findViewById(R.id.updateText);
         updateButton = findViewById(R.id.updateButton);
+        updateProgress = findViewById(R.id.updateProgress);
         versionText = findViewById(R.id.versionText);
         if (versionText != null) {
             versionText.setText("v" + BuildConfig.VERSION_NAME);
@@ -148,18 +150,39 @@ public class MainActivity extends Activity {
             return;
         }
         if (Updater.isDownloaded(this, release)) {
-            Updater.install(this, new File(getCacheDir(), "YaldaVPN-update.apk"));
+            installUpdate();
             return;
         }
         updateButton.setEnabled(false);
         updateButton.setText(R.string.update_downloading);
+        if (updateProgress != null) {
+            updateProgress.setVisibility(View.VISIBLE);
+            updateProgress.setIndeterminate(true);
+            updateProgress.setProgress(0);
+        }
         Updater.download(this, release, new Updater.Progress() {
+            @Override
+            public void onProgress(int percent) {
+                if (updateProgress == null) {
+                    return;
+                }
+                if (percent < 0) {
+                    updateProgress.setIndeterminate(true);
+                } else {
+                    updateProgress.setIndeterminate(false);
+                    updateProgress.setProgress(percent);
+                }
+            }
+
             @Override
             public void onDone(boolean ok, File file) {
                 updateButton.setEnabled(true);
+                if (updateProgress != null) {
+                    updateProgress.setVisibility(View.GONE);
+                }
                 if (ok) {
                     showUpdate(release);
-                    Updater.install(MainActivity.this, file);
+                    installUpdate();
                 } else {
                     updateButton.setText(R.string.update_download);
                     Toast.makeText(MainActivity.this, R.string.update_failed,
@@ -167,6 +190,23 @@ public class MainActivity extends Activity {
                 }
             }
         });
+    }
+
+    private void installUpdate() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            if (!getPackageManager().canRequestPackageInstalls()) {
+                Intent intent = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
+                intent.setData(android.net.Uri.parse("package:" + getPackageName()));
+                startActivity(intent);
+                Toast.makeText(this, R.string.update_install_permission, Toast.LENGTH_LONG).show();
+                return;
+            }
+        }
+        try {
+            Updater.install(this, new File(getCacheDir(), "YaldaVPN-update.apk"));
+        } catch (Exception e) {
+            Toast.makeText(this, R.string.update_failed, Toast.LENGTH_LONG).show();
+        }
     }
 
     /** Android can stop the VPN to save power; send the user to the system screen once. */

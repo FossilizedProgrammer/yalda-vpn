@@ -107,6 +107,7 @@
     <string name="update_downloading">Downloading…</string>
     <string name="update_install">Install</string>
     <string name="update_failed">Could not download the update.</string>
+    <string name="update_install_permission">Allow this app to install updates, then try again.</string>
 
     <string name="skip_node">Try another node</string>
     <string name="skip_profile">Next profile</string>

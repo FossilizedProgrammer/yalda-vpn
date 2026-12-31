@@ -40,7 +40,28 @@ public final class ApkProvider extends ContentProvider {
     @Override
     public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs,
                         String sortOrder) {
-        return null;
+        File file = fileFor(uri);
+        if (file == null || !file.exists()) {
+            return null;
+        }
+        String[] columns = projection != null ? projection
+                : new String[]{"_display_name", "_size", "_data"};
+        android.database.MatrixCursor cursor = new android.database.MatrixCursor(columns);
+        Object[] row = new Object[columns.length];
+        for (int i = 0; i < columns.length; i++) {
+            String col = columns[i];
+            if ("_display_name".equals(col) || "display_name".equals(col)) {
+                row[i] = file.getName();
+            } else if ("_size".equals(col) || "size".equals(col)) {
+                row[i] = file.length();
+            } else if ("_data".equals(col)) {
+                row[i] = file.getAbsolutePath();
+            } else {
+                row[i] = null;
+            }
+        }
+        cursor.addRow(row);
+        return cursor;
     }
 
     @Override

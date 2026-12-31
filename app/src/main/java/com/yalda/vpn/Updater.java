@@ -59,6 +59,8 @@ public final class Updater {
     }
 
     public interface Progress {
+        /** Called on the main thread with download progress (0..100), or -1 when unknown. */
+        void onProgress(int percent);
         void onDone(boolean ok, File file);
     }
 
@@ -319,16 +321,38 @@ public final class Updater {
                         throw new IllegalStateException("HTTP " + code);
                     }
                     input = conn.getInputStream();
+                    long contentLength = conn.getContentLengthLong();
                     out = new FileOutputStream(temp);
                     byte[] chunk = new byte[32768];
                     int n;
                     long total = 0L;
+                    int lastPercent = -1;
                     while ((n = input.read(chunk)) != -1) {
                         total += n;
                         if (total > MAX_BYTES) {
                             throw new IllegalStateException("APK is too large");
                         }
                         out.write(chunk, 0, n);
+                        if (progress != null && contentLength > 0L) {
+                            int percent = (int) ((total * 100L) / contentLength);
+                            if (percent != lastPercent) {
+                                lastPercent = percent;
+                                final int p = percent;
+                                post(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        progress.onProgress(p);
+                                    }
+                                });
+                            }
+                        } else if (progress != null) {
+                            post(new Runnable() {
+                                @Override
+                                public void run() {
+                                    progress.onProgress(-1);
+                                }
+                            });
+                        }
                     }
                     out.flush();
                     out.close();
