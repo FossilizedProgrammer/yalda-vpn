@@ -46,7 +46,10 @@ const YOUTUBE_URL: &str = "https://www.youtube.com/generate_204";
 /// Facebook answers on several hosts; one of them is enough.
 const FACEBOOK_URLS: [&str; 2] = ["https://www.facebook.com/", "https://m.facebook.com/"];
 
-pub const DEFAULT_URLS: [&str; 5] = [
+pub const DEFAULT_URLS: [&str; 8] = [
+    "https://raw.githubusercontent.com/rekt0ro/ProxyRift/main/subscriptions/light-clash.yaml",
+    "https://thordata.github.io/awesome-free-proxy-list/data/clash/all.yaml",
+    "https://raw.githubusercontent.com/looomix/Node-Configs/main/configs/clash/fast.yaml",
     "https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/clash_config.yaml",
     "https://raw.githubusercontent.com/lemonnova/free-clash-nodes/main/clash.yaml",
     "https://raw.githubusercontent.com/passionsu-su/free-nodes/main/clash/cn.yaml",
@@ -449,7 +452,24 @@ impl Backend {
         if !valid_port(store.http_port) || store.http_port == store.socks_port {
             store.http_port = if store.socks_port == 8080 { 8081 } else { 8080 };
         }
-        if store.profile_urls.is_empty() {
+        if store.profile_urls.is_empty()
+            || store.profile_urls
+                == vec![
+                    "https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/clash_config.yaml".to_string(),
+                    "https://raw.githubusercontent.com/lemonnova/free-clash-nodes/main/clash.yaml".to_string(),
+                    "https://raw.githubusercontent.com/passionsu-su/free-nodes/main/clash/cn.yaml".to_string(),
+                    "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/clash.yaml".to_string(),
+                    "https://raw.githubusercontent.com/Komeiji6/Clash-config/main/cmfa-merged-config.yaml".to_string(),
+                ]
+            || store.profile_urls
+                == vec![
+                    "https://raw.githubusercontent.com/passionsu-su/free-nodes/main/clash/cn.yaml".to_string(),
+                    "https://raw.githubusercontent.com/lemonnova/free-clash-nodes/main/clash.yaml".to_string(),
+                    "https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/clash_config.yaml".to_string(),
+                    "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/clash.yaml".to_string(),
+                    "https://raw.githubusercontent.com/Komeiji6/Clash-config/main/cmfa-merged-config.yaml".to_string(),
+                ]
+        {
             store.profile_urls = DEFAULT_URLS.iter().map(|s| (*s).to_string()).collect();
         }
         store.disabled_urls.retain(|u| store.profile_urls.contains(u));

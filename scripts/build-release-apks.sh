@@ -47,6 +47,11 @@ echo "==> JNI glue for both ABIs"
      --platform "$api" -o "$root/app/src/main/jniLibs" build --release
  done)
 
+echo "==> Bundle libconcord.so alongside the JNI glue"
+for abi in armeabi-v7a arm64-v8a; do
+  cp "$root/native-libs/$abi/libconcord.so" "$root/app/src/main/jniLibs/$abi/libconcord.so"
+done
+
 echo "==> Release APKs"
 "$gradle" --no-daemon :app:assembleRelease
 

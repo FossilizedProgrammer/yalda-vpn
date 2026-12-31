@@ -20,6 +20,18 @@ public final class Settings {
     private static final String DISABLED_URLS_KEY = "disabled_profile_urls";
 
     public static final String[] DEFAULT_URLS = new String[] {
+            "https://raw.githubusercontent.com/rekt0ro/ProxyRift/main/subscriptions/light-clash.yaml",
+            "https://thordata.github.io/awesome-free-proxy-list/data/clash/all.yaml",
+            "https://raw.githubusercontent.com/looomix/Node-Configs/main/configs/clash/fast.yaml",
+            "https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/clash_config.yaml",
+            "https://raw.githubusercontent.com/lemonnova/free-clash-nodes/main/clash.yaml",
+            "https://raw.githubusercontent.com/passionsu-su/free-nodes/main/clash/cn.yaml",
+            "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/clash.yaml",
+            "https://raw.githubusercontent.com/Komeiji6/Clash-config/main/cmfa-merged-config.yaml"
+    };
+
+    /** The default list shipped before the new addresses were added. */
+    private static final String[] PREVIOUS_DEFAULT_URLS = new String[] {
             "https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/clash_config.yaml",
             "https://raw.githubusercontent.com/lemonnova/free-clash-nodes/main/clash.yaml",
             "https://raw.githubusercontent.com/passionsu-su/free-nodes/main/clash/cn.yaml",
@@ -146,7 +158,7 @@ public final class Settings {
             result.addAll(Arrays.asList(DEFAULT_URLS));
             return result;
         }
-        if (stored.equals(join(OLD_URLS))) {
+        if (stored.equals(join(OLD_URLS)) || stored.equals(join(PREVIOUS_DEFAULT_URLS))) {
             saveProfileUrls(context, Arrays.asList(DEFAULT_URLS));
             result.addAll(Arrays.asList(DEFAULT_URLS));
             return result;
